@@ -24,7 +24,8 @@ const EVENT_LABEL: Record<string, string> = {
   page_view: "화면 봄", pageview: "화면 봄", funnel_view: "화면 봄", room_step: "방 안 단계", room_done: "방 끝", free_play: "무료 방 놀이", place_open: "상품 열어 봄",
   cta_click: "단추 누름", login_prompt: "로그인 안내", login_success: "로그인", signup_complete: "가입 끝", order_created: "주문 만듦", order_paid: "결제 완료",
   funnel_step: "방 안 단계", login: "로그인", signup: "가입", share: "공유", share_open: "공유 링크 열어 봄",
-  link_click: "링크 누름", click: "누름", coupon_apply: "쿠폰 씀", refund: "환불",
+  link_click: "링크 누름", click: "누름", coupon_apply: "쿠폰 씀", refund: "환불", share_click: "공유 누름",
+  reading_ready: "결과지 다 됨", order_item_fulfilled: "상품 받음", checkout_open: "결제창 열림", pay_click: "결제 누름",
 };
 
 type Kind = "all" | "step" | "page" | "money";

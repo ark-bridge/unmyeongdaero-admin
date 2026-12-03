@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { DataTable, PageHeader, SearchInput, StatusBadge, useDebounced, type Column } from "@/components/admin/kit";
+import { DataTable, PageHeader, SearchInput, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
 import { PeriodBar } from "@/components/admin/track-kit";
 import { LinkText } from "@/components/admin/drawer-host";
 import { useAdminList } from "@/hooks/use-admin-list";
@@ -21,7 +21,9 @@ const ACTION_LABEL: Record<string, string> = {
   CONFIG_UPDATE: "설정 바꾸기", ADMIN_CREATE: "관리자 추가", ADMIN_UPDATE: "관리자 고치기", ADMIN_RESET_PASSWORD: "비밀번호 초기화",
 };
 
-/** 대상 종류 → 열 수 있는 서랍 */
+const TYPE_LABEL: Record<string, string> = { USER: "회원", ORDER: "주문", LINK: "링크", SHARE: "공유", READING: "결과지", ADMIN: "관리자", COUPON: "쿠폰", PRODUCT: "상품", REVIEW: "후기", CONFIG: "설정" };
+
+/** 대상 종류 → 열 수 있는 서랍(대소문자 무시) */
 function drawerKind(t?: string): DrawerKind | null {
   const k = (t ?? "").toLowerCase();
   if (k.startsWith("user") || k === "member") return "user";
@@ -42,15 +44,16 @@ export default function AuditPage() {
   const [p] = usePeriod();
   const [action, setAction] = useState("");
   const [adminIdx, setAdminIdx] = useState("");
+  const [targetType, setTargetType] = useState("");
   const da = useDebounced(action.trim());
   const dadmin = useDebounced(adminIdx.trim());
-  const list = useAdminList<AuditRow>("/audit", { action: da, adminIdx: /^\d+$/.test(dadmin) ? dadmin : "", from: p.from, to: p.to, size: 30 }, [da, dadmin, p.from, p.to]);
+  const list = useAdminList<AuditRow>("/audit", { action: da, adminIdx: /^\d+$/.test(dadmin) ? dadmin : "", targetType, from: p.from, to: p.to, size: 30 }, [da, dadmin, targetType, p.from, p.to]);
 
   const columns: Column<AuditRow>[] = [
     { key: "at", header: "때", width: 150, cell: (r) => <span className="tnum">{fmtDateTime(r.regDate ?? r.at)}</span> },
-    { key: "admin", header: "관리자", cell: (r) => r.adminName ?? r.loginId ?? (r.adminIdx ? `#${r.adminIdx}` : "-") },
+    { key: "admin", header: "관리자", cell: (r) => <div><div>{r.adminName ?? r.adminLoginId ?? r.loginId ?? (r.adminIdx ? `#${r.adminIdx}` : "-")}</div>{r.adminName && (r.adminLoginId ?? r.loginId) && <div className="text-[11px] text-muted-foreground">{r.adminLoginId ?? r.loginId}</div>}</div> },
     { key: "action", header: "행동", cell: (r) => <StatusBadge tone={r.action?.includes("FAIL") ? "danger" : r.action === "LOGIN" ? "neutral" : "primary"}>{ACTION_LABEL[r.action] ?? r.action}</StatusBadge> },
-    { key: "type", header: "대상 종류", cell: (r) => r.targetType ?? "-" },
+    { key: "type", header: "대상 종류", cell: (r) => TYPE_LABEL[String(r.targetType ?? "").toUpperCase()] ?? r.targetType ?? "-" },
     {
       key: "target", header: "대상", cell: (r) => {
         if (r.targetId == null || r.targetId === "") return "-";
@@ -68,6 +71,15 @@ export default function AuditPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SearchInput value={action} onChange={setAction} placeholder="행동 (예: REFUND, LOGIN)" className="w-60" />
         <SearchInput value={adminIdx} onChange={setAdminIdx} placeholder="관리자 번호" className="w-40" />
+        <select className={selectCls} value={targetType} onChange={(e) => setTargetType(e.target.value)}>
+          <option value="">대상 전체</option>
+          <option value="USER">회원</option>
+          <option value="ORDER">주문</option>
+          <option value="LINK">링크</option>
+          <option value="SHARE">공유</option>
+          <option value="READING">결과지</option>
+          <option value="ADMIN">관리자</option>
+        </select>
       </div>
       <DataTable columns={columns} rows={list.items} rowKey={(r) => String(r.auditIdx ?? r.id ?? `${r.regDate}-${r.action}-${r.targetId}`)} loading={list.loading} error={list.error} empty="이 기간에 기록이 없어요." dense page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />
     </AdminLayout>

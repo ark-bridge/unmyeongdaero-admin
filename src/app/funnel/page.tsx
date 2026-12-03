@@ -26,7 +26,7 @@ type SortKey = "visit" | "paid" | "conv" | "revenue";
 export default function FunnelPage() {
   const [p] = usePeriod();
   const [by, setBy] = useState<FunnelBy>(() => (FUNNEL_BY.some((b) => b.value === param("by")) ? (param("by") as FunnelBy) : "source"));
-  const [touch, setTouch] = useState<"FIRST" | "LAST">(() => (param("touch") === "LAST" ? "LAST" : "FIRST"));
+  const [touch, setTouch] = useState<"FIRST" | "LAST" | "ANY">(() => (param("touch") === "LAST" || param("touch") === "ANY" ? (param("touch") as "LAST" | "ANY") : "FIRST"));
   const [excludeMock, setExcludeMock] = useState(() => param("excludeMock") === "1");
   const [f, setF] = useState<Filters>(() => ({ slug: param("slug"), source: param("source"), campaign: param("campaign"), link: param("link"), device: param("device") }));
   const [draft, setDraft] = useState<Filters>(f);
@@ -35,7 +35,7 @@ export default function FunnelPage() {
 
   // 주소에 남겨 둔다(새로고침, 공유)
   useEffect(() => {
-    const next = `/app/funnel${qs({ by, touch: touch === "LAST" ? "LAST" : "", excludeMock, ...f })}`;
+    const next = `/app/funnel${qs({ by, touch: touch === "FIRST" ? "" : touch, excludeMock, ...f })}`;
     if (window.location.pathname + window.location.search !== next) window.history.replaceState({}, "", next);
   }, [by, touch, excludeMock, f]);
 
@@ -46,7 +46,7 @@ export default function FunnelPage() {
     return arr.filter((x) => x && x.slug);
   }, [products.data]);
 
-  const path = `/track/funnel${qs({ from: p.from, to: p.to, by, touch, excludeMock, ...f })}`;
+  const path = `/track/funnel${qs({ from: p.from, to: p.to, includeTest: p.test, by, touch, excludeMock, ...f })}`;
   const { data, loading, error, reload } = useApi<FunnelResp>(path);
 
   const steps = data?.steps ?? [];
@@ -93,7 +93,7 @@ export default function FunnelPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="w-14 text-[12.5px] font-semibold text-muted-foreground">유입 기준</span>
-          <FilterChips value={touch} onChange={setTouch} options={[{ value: "FIRST", label: "처음 들어온 길" }, { value: "LAST", label: "마지막 들어온 길" }]} />
+          <FilterChips value={touch} onChange={setTouch} options={[{ value: "FIRST", label: "처음 들어온 길" }, { value: "LAST", label: "마지막 들어온 길" }, { value: "ANY", label: "둘 중 하나라도" }]} />
           <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <input type="checkbox" checked={excludeMock} onChange={(e) => setExcludeMock(e.target.checked)} className="accent-[var(--primary)]" />
             시험 결제 빼기
@@ -128,8 +128,13 @@ export default function FunnelPage() {
       <ErrorBox error={error} onRetry={reload} />
 
       <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Panel title="전체" sub={`${periodLabel(p)}${active.length ? ", 좁힌 조건 안에서" : ""}`}>
+        <Panel title="전체" sub={`${periodLabel(p)}${active.length ? ", 좁힌 조건 안에서" : ""}${p.test ? ", 테스트 계정 포함" : ""}`}>
           {data ? <FunnelBars steps={totalSteps} revenue={num(data.total?.revenue)} /> : <EmptyBox loading={loading}>{error ? "불러오지 못했어요." : undefined}</EmptyBox>}
+          {data?.total?.ordersCheck && paidIdx >= 0 && num(data.total.ordersCheck.payers) !== num(data.total.counts[paidIdx]) && (
+            <p className="mt-2 rounded-md bg-warning/10 px-3 py-2 text-[12px] text-warning">
+              주문 표로 바로 세면 결제한 사람 {fmtNum(data.total.ordersCheck.payers)}명, 매출 {fmtWon(data.total.ordersCheck.revenue)}이에요. 추적 기록에 안 잡힌 결제가 있을 수 있어요.
+            </p>
+          )}
         </Panel>
         <Panel
           title={selRow ? groupName(selRow.group, selRow.label) : "고른 줄"}

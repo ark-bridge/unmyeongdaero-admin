@@ -11,8 +11,8 @@ import { DRAWER_CHANGED, openDrawer } from "@/lib/drawer-store";
 import { fmtDateTime, truthy } from "@/lib/format";
 import { catalogApi, reviewId, type Review } from "@/services/catalog";
 
-type St = "" | "VISIBLE" | "HIDDEN";
-const isHidden = (r: Review) => r.status === "HIDDEN" || truthy(r.hidden);
+type St = "" | "visible" | "hidden";
+const isHidden = (r: Review) => String(r.status ?? "").toLowerCase() === "hidden" || truthy(r.hidden);
 
 /** 9절 후기 - 숨기기, 다시 보이기 */
 export default function ReviewsPage() {
@@ -65,7 +65,7 @@ export default function ReviewsPage() {
     <AdminLayout activeTab="reviews">
       <PageHeader title="후기" count={list.total} description="사이트에 보이는 후기를 숨기거나 다시 보이게 해요." />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "VISIBLE", label: "보임" }, { value: "HIDDEN", label: "숨김" }]} />
+        <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "visible", label: "보임" }, { value: "hidden", label: "숨김" }]} />
         <SearchInput value={slug} onChange={setSlug} placeholder="상품 코드(slug)" className="w-56" />
       </div>
       <DataTable columns={columns} rows={list.items} rowKey={(r) => reviewId(r)} loading={list.loading} error={list.error} empty="후기가 없어요." page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />

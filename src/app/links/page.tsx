@@ -25,7 +25,7 @@ export default function LinksPage() {
   const [sort, setSort] = useState<SortState>({ key: "visitors", dir: "desc" });
   const [createOpen, setCreateOpen] = useState(false);
 
-  const list = useAdminList<CampaignLink>("/links", { status, q: dq, from: p.from, to: p.to, size: 100 }, [status, dq, p.from, p.to]);
+  const list = useAdminList<CampaignLink>("/links", { status, q: dq, from: p.from, to: p.to, includeTest: p.test ? 1 : "", size: 100 }, [status, dq, p.from, p.to, p.test]);
   useEffect(() => {
     const on = () => list.reload();
     window.addEventListener(DRAWER_CHANGED, on);

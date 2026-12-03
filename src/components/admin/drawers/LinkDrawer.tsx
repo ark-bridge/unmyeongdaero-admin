@@ -17,7 +17,7 @@ import { channelLabel, goUrl, landingPreview, linksApi, type CampaignLink, type 
 export default function LinkDrawer({ code }: { code: string }) {
   const [p] = usePeriod();
   const info = useApi<CampaignLink | { link?: CampaignLink }>(`/links/${encodeURIComponent(code)}`);
-  const stats = useApi<LinkStats>(`/links/${encodeURIComponent(code)}/stats${qs({ from: p.from, to: p.to })}`);
+  const stats = useApi<LinkStats>(`/links/${encodeURIComponent(code)}/stats${qs({ from: p.from, to: p.to, includeTest: p.test })}`);
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 

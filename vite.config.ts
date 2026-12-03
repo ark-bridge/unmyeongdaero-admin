@@ -63,6 +63,10 @@ export default defineConfig({
         target: "http://localhost:8287",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/admin/, "/client/v1/api/admin"),
+        // 브라우저가 붙인 Origin(localhost:3002)을 떼어 같은 출처 요청처럼 보낸다(API 의 CORS 거절 방지)
+        configure: (proxy) => {
+          proxy.on("proxyReq", (req) => req.removeHeader("origin"));
+        },
       },
     },
   },

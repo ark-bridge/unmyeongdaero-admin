@@ -33,7 +33,7 @@ export default function RoomStepsPage() {
   }, [slug]);
 
   // 방 목록: 서버가 slug 없이 부르면 기간 안에 방 단계 기록이 있는 방(rooms)을 준다. 이름은 상품 목록에서 붙인다.
-  const roomList = useApi<{ rooms?: { slug: string; visitors?: number }[] }>(`/track/room-steps${qs({ from: p.from, to: p.to })}`);
+  const roomList = useApi<{ rooms?: { slug: string; visitors?: number }[] }>(`/track/room-steps${qs({ from: p.from, to: p.to, includeTest: p.test })}`);
   const products = useApi<unknown>("/products");
   const rooms = useMemo(() => {
     const d = products.data as { items?: { slug: string; name?: string; title?: string }[] } | { slug: string; name?: string; title?: string }[] | null;
@@ -44,7 +44,7 @@ export default function RoomStepsPage() {
   }, [products.data, roomList.data]);
   useEffect(() => { if (!slug && rooms.length) { setSlug(rooms[0].slug); setTyped(rooms[0].slug); } }, [rooms, slug]);
 
-  const { data, loading, error, reload } = useApi<RoomStepsResp>(slug ? `/track/room-steps${qs({ slug, from: p.from, to: p.to, by })}` : null);
+  const { data, loading, error, reload } = useApi<RoomStepsResp>(slug ? `/track/room-steps${qs({ slug, from: p.from, to: p.to, includeTest: p.test, by })}` : null);
   const steps = data?.steps ?? [];
   const first = num(steps[0]?.reached);
   const reached = steps.map((s) => num(s.reached));

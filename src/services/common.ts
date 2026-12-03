@@ -18,7 +18,7 @@ export const ATTR_LABEL: Record<string, string> = {
   referrer: "이전 사이트", landing: "첫 화면", landingPath: "첫 화면", landingUrl: "첫 주소", referralCode: "추천 코드", promoCode: "프로모션 코드", anonId: "방문자 번호",
   gclid: "구글 광고", fbclid: "메타 광고", ttclid: "틱톡 광고", nclid: "네이버 광고",
   lk: "뿌린 링크", link: "뿌린 링크", refShare: "공유 링크", ref_share: "공유 링크", share: "공유 링크",
-  device: "기기", at: "시각", touchedAt: "시각", firstAt: "처음 온 때", lastAt: "마지막 온 때",
+  device: "기기", regDate: "기록 때", touchType: "구분", n_query: "네이버 검색어", n_media: "네이버 매체", n_rank: "네이버 순위", at: "시각", touchedAt: "시각", firstAt: "처음 온 때", lastAt: "마지막 온 때",
 };
 
 /** 주문 상태 */

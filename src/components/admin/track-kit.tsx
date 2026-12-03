@@ -147,7 +147,11 @@ export function PeriodBar({ onReload, loading, extra }: { onReload?: () => void;
     <div className="flex flex-wrap items-center gap-2">
       {extra}
       <span className="hidden text-[12px] text-muted-foreground lg:inline">{periodLabel(p)}</span>
-      <PeriodPicker preset={p.preset} from={p.from} to={p.to} today={todayKST()} onChange={setP} presets={["1", "7", "30"]} />
+      <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-card px-2.5 text-[12.5px] text-muted-foreground" title="테스트 계정의 가입, 주문도 셉니다">
+        <input type="checkbox" checked={!!p.test} onChange={(e) => setP({ ...p, test: e.target.checked })} className="accent-[var(--primary)]" />
+        테스트 계정 포함
+      </label>
+      <PeriodPicker preset={p.preset} from={p.from} to={p.to} today={todayKST()} onChange={(v) => setP({ ...v, test: p.test })} presets={["1", "7", "30"]} />
       {onReload && (
         <Button variant="outline" size="sm" className="h-9" onClick={onReload}>
           <RefreshCw className={cn("mr-1 h-4 w-4", loading && "animate-spin")} /> 새로고침

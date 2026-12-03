@@ -1,8 +1,9 @@
 import { ReactNode, useEffect, useState } from "react";
-import { LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, ChevronRight } from "lucide-react";
+import { KeyRound, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen, ChevronRight } from "lucide-react";
 import { navigate, logout } from "@/lib/nav";
 import { GROUPS, type AdminTab, type NavLeaf } from "@/lib/menu";
 import { cn } from "@/components/ui/utils";
+import MyPasswordDialog from "@/components/admin/MyPasswordDialog";
 
 export type { AdminTab };
 
@@ -23,6 +24,7 @@ interface Props {
 export default function AdminLayout({ children, activeTab, title, actions, flush }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1"); } catch { /* 기본 펼침 */ }
   }, []);
@@ -123,13 +125,15 @@ export default function AdminLayout({ children, activeTab, title, actions, flush
           </div>
           <div className="ml-auto flex items-center gap-2">
             {actions}
-            <div className="hidden sm:flex items-center gap-2 rounded-full border bg-card pl-1 pr-3 py-1 text-[12px]">
+            <button type="button" onClick={() => setPwOpen(true)} title="내 비밀번호 바꾸기" className="hidden sm:flex items-center gap-2 rounded-full border bg-card pl-1 pr-3 py-1 text-[12px] hover:bg-accent">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{adminName.slice(0, 1)}</span>
               <span className="text-foreground">{adminName}</span>
-            </div>
+              <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+            </button>
           </div>
         </header>
         <main className={cn("flex-1 overflow-y-auto", flush ? "" : "p-4 md:p-6")}>{children}</main>
+        <MyPasswordDialog open={pwOpen} onClose={() => setPwOpen(false)} />
       </div>
     </div>
   );

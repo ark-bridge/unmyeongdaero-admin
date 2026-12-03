@@ -23,7 +23,7 @@ const TODAY: { key: keyof DayNums; label: string; icon: ReactElement; tone: Tone
 /** 대시보드(2절) - 오늘 숫자(어제와 비교), 기간 흐름, 퍼널, 많이 팔린 상품, 유입 경로 */
 export default function DashboardPage() {
   const [p] = usePeriod();
-  const { data, loading, error, reload } = useApi<Dashboard>(dashboardApi.path(p.from, p.to));
+  const { data, loading, error, reload } = useApi<Dashboard>(dashboardApi.path(p.from, p.to, p.test));
   const daily = data?.daily ?? [];
   const sum = (k: "visitors" | "signups" | "orders" | "revenue") => daily.reduce((a, d) => a + num(d[k]), 0);
 

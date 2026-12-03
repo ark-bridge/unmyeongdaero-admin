@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Lock, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { DataTable, ErrorBox, PageHeader, SearchInput, type Column } from "@/components/admin/kit";
+import { DataTable, ErrorBox, FilterChips, PageHeader, SearchInput, StatusBadge, type Column } from "@/components/admin/kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,16 +14,19 @@ import { settingsApi, toConfigList, type ConfigItem } from "@/services/settings"
 export default function ConfigPage() {
   const { data, loading, error, reload } = useApi<unknown>("/config");
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState("");
   const [edit, setEdit] = useState<ConfigItem | null>(null);
   const superAdmin = isSuperAdmin();
   const rows = useMemo(() => {
-    const all = toConfigList(data);
+    const all = toConfigList(data).filter((c) => !cat || (c.category ?? "기타") === cat).sort((a, b) => (a.category ?? "").localeCompare(b.category ?? "") || a.key.localeCompare(b.key));
     const k = q.trim().toLowerCase();
     return k ? all.filter((c) => `${c.key} ${c.description ?? ""} ${c.value}`.toLowerCase().includes(k)) : all;
-  }, [data, q]);
+  }, [data, q, cat]);
+  const cats = useMemo(() => Array.from(new Set(toConfigList(data).map((c) => c.category ?? "기타"))), [data]);
 
   const columns: Column<ConfigItem>[] = [
-    { key: "key", header: "키", cell: (c) => <span className="font-mono text-[12.5px]">{c.key}</span> },
+    { key: "cat", header: "묶음", cell: (c) => <StatusBadge>{c.category ?? "기타"}</StatusBadge> },
+    { key: "key", header: "키", cell: (c) => <div><span className="font-mono text-[12.5px]">{c.key}</span>{c.valueType && <span className="ml-1.5 text-[11px] text-muted-foreground">{c.valueType}</span>}</div> },
     { key: "desc", header: "설명", cell: (c) => <span className="text-muted-foreground">{c.description ?? "-"}</span> },
     { key: "value", header: "값", cell: (c) => <span className="line-clamp-2 max-w-[360px] break-all font-mono text-[12.5px]">{c.value || <span className="text-muted-foreground">(비어 있음)</span>}</span> },
     { key: "at", header: "바꾼 때", cell: (c) => <span className="text-[12.5px]">{fmtDateTime(c.updtDate)}{c.updatedBy ? ` ${c.updatedBy}` : ""}</span> },
@@ -39,7 +42,10 @@ export default function ConfigPage() {
         </div>
       )}
       <ErrorBox error={error} onRetry={reload} />
-      <div className="mb-3"><SearchInput value={q} onChange={setQ} placeholder="키, 설명으로 찾기" className="w-64" /></div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {cats.length > 1 && <FilterChips value={cat} onChange={setCat} options={[{ value: "", label: "전체" }, ...cats.map((c) => ({ value: c, label: c }))]} />}
+        <SearchInput value={q} onChange={setQ} placeholder="키, 설명으로 찾기" className="w-64" />
+      </div>
       <DataTable columns={columns} rows={rows} rowKey={(c) => c.key} loading={loading} error={error ? "설정을 불러오지 못했어요." : null} empty="설정 값이 없어요." onRowClick={superAdmin ? setEdit : undefined} />
       <EditDialog item={edit} onClose={() => setEdit(null)} onSaved={reload} />
     </AdminLayout>

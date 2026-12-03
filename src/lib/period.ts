@@ -6,7 +6,8 @@ import type { PeriodPreset } from "@/components/admin/charts";
  * 모든 통계 화면이 같이 쓰는 기간(오늘, 7일, 30일, 직접).
  * 한 화면에서 고르면 다른 화면으로 가도 그대로다(이 탭 안에서만 기억, sessionStorage).
  */
-export interface Period { preset: PeriodPreset; from: string; to: string }
+/** test: 테스트 계정의 가입, 주문도 셀지(서버 includeTest=1). 기본은 뺀다. */
+export interface Period { preset: PeriodPreset; from: string; to: string; test?: boolean }
 
 const KEY = "admin-period";
 const listeners = new Set<(p: Period) => void>();
@@ -21,7 +22,7 @@ function fresh(preset: PeriodPreset, from?: string, to?: string): Period {
 function read(): Period {
   try {
     const v = JSON.parse(sessionStorage.getItem(KEY) || "null") as Period | null;
-    if (v && v.preset) return v.preset === "custom" ? v : fresh(v.preset); // 날짜가 바뀌었으면 다시 계산
+    if (v && v.preset) return v.preset === "custom" ? v : { ...fresh(v.preset), test: v.test }; // 날짜가 바뀌었으면 다시 계산
   } catch { /* 기본값 */ }
   return fresh("7");
 }

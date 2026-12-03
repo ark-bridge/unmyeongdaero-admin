@@ -10,15 +10,15 @@ import { usePeriod } from "@/lib/period";
 import type { ShareRow, SharerRow } from "@/services/shares";
 
 type Tab = "shares" | "sharers";
-type Sort = "opens" | "signups" | "revenue";
+type Sort = "recent" | "opens" | "signups" | "revenue";
 
 /** 공유 링크 성과(5절) - 회원이 공유한 /s/{id} 링크로 누가 열고, 가입하고, 결제했는지 */
 export default function SharesPage() {
   const [p] = usePeriod();
   const [tab, setTab] = useState<Tab>("shares");
-  const [sort, setSort] = useState<Sort>("opens");
-  const shares = useAdminList<ShareRow>("/shares", { from: p.from, to: p.to, sort, size: 50 }, [p.from, p.to, sort]);
-  const sharers = useAdminList<SharerRow>("/shares/sharers", { from: p.from, to: p.to, size: 50 }, [p.from, p.to]);
+  const [sort, setSort] = useState<Sort>("recent");
+  const shares = useAdminList<ShareRow>("/shares", { from: p.from, to: p.to, includeTest: p.test ? 1 : "", sort, size: 50 }, [p.from, p.to, sort]);
+  const sharers = useAdminList<SharerRow>("/shares/sharers", { from: p.from, to: p.to, includeTest: p.test ? 1 : "", size: 50 }, [p.from, p.to, p.test]);
   const cur = tab === "shares" ? shares : sharers;
 
   const t = shares.items.reduce((a, r) => ({ n: a.n + 1, opens: a.opens + num(r.opens), openers: a.openers + num(r.uniqueOpeners), signups: a.signups + num(r.signups), payers: a.payers + num(r.payers), revenue: a.revenue + num(r.revenue) }), { n: 0, opens: 0, openers: 0, signups: 0, payers: 0, revenue: 0 });
@@ -27,7 +27,7 @@ export default function SharesPage() {
   const shareCols: Column<ShareRow>[] = [
     { key: "id", header: "공유 링크", cell: (r) => <code className="text-[12px] text-gold">/s/{r.shareId}</code> },
     { key: "slug", header: "상품", cell: (r) => r.productName ?? r.slug ?? "-" },
-    { key: "sharer", header: "공유한 사람", cell: (r) => (r.sharer ? <LinkText onClick={() => openDrawer("user", r.sharer!.userIdx, { fresh: true })}>{maskName(r.sharer.name)} #{r.sharer.userIdx}</LinkText> : "-") },
+    { key: "sharer", header: "공유한 사람", cell: (r) => (r.sharer?.userIdx ? <LinkText onClick={() => openDrawer("user", r.sharer!.userIdx, { fresh: true })}>{maskName(r.sharer.name)} #{r.sharer.userIdx}</LinkText> : "-") },
     { key: "opens", header: "열어 봄", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.opens)}</span> },
     { key: "openers", header: "연 사람", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.uniqueOpeners)}</span> },
     { key: "signups", header: "가입", align: "right", cell: (r) => <Two a={fmtNum(r.signups)} b={pct(r.signups, r.uniqueOpeners)} /> },
@@ -50,7 +50,7 @@ export default function SharesPage() {
     <AdminLayout activeTab="shares">
       <PageHeader
         title="공유 링크 성과"
-        description="회원이 공유한 링크를 누가 열고, 가입하고, 결제했는지 봐요. 비율은 연 사람 대비예요."
+        description="고른 기간에 만든 공유 링크를 누가 열고, 가입하고, 결제했는지 봐요(숫자는 만든 뒤 지금까지). 비율은 연 사람 대비예요."
         actions={<PeriodBar onReload={cur.reload} loading={cur.loading} />}
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -65,7 +65,7 @@ export default function SharesPage() {
 
       {tab === "shares" ? (
         <>
-          <div className="mb-3"><FilterChips value={sort} onChange={setSort} options={[{ value: "opens", label: "많이 열린 순" }, { value: "signups", label: "가입 많은 순" }, { value: "revenue", label: "매출 순" }]} /></div>
+          <div className="mb-3"><FilterChips value={sort} onChange={setSort} options={[{ value: "recent", label: "최근 순" }, { value: "opens", label: "많이 열린 순" }, { value: "signups", label: "가입 많은 순" }, { value: "revenue", label: "매출 순" }]} /></div>
           <DataTable columns={shareCols} rows={shares.items} rowKey={(r) => r.shareId} loading={shares.loading} error={shares.error}
             empty="이 기간에 공유된 링크가 없어요." onRowClick={(r) => openDrawer("share", r.shareId, { fresh: true })}
             page={shares.page} totalPages={shares.totalPages} total={shares.total} onPage={shares.setPage} />

@@ -85,7 +85,7 @@ function XLabels({ dates, x, h, fmt = md }: { dates: string[]; x: (i: number) =>
   return (
     <g>
       {dates.map((d, i) =>
-        i % every === 0 || i === dates.length - 1 ? (
+        i === dates.length - 1 || (i % every === 0 && dates.length - 1 - i >= Math.ceil(every / 2)) ? (
           <text key={d} x={x(i)} y={h - 6} textAnchor="middle" fontSize={10.5} fill="currentColor" fillOpacity={0.55}>
             {fmt(d)}
           </text>

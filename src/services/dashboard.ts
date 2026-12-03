@@ -12,6 +12,6 @@ export interface Dashboard {
 }
 
 export const dashboardApi = {
-  path: (from: string, to: string) => `/dashboard${qs({ from, to })}`,
+  path: (from: string, to: string, includeTest?: boolean) => `/dashboard${qs({ from, to, includeTest })}`,
   get: (from: string, to: string) => adminFetch<Dashboard>(`/dashboard${qs({ from, to })}`),
 };

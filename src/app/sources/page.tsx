@@ -14,9 +14,9 @@ import { SOURCE_BY, groupName, type SourceBy, type SourceRow } from "@/services/
 export default function SourcesPage() {
   const [p] = usePeriod();
   const [by, setBy] = useState<SourceBy>("source");
-  const [touch, setTouch] = useState<"FIRST" | "LAST">("FIRST");
+  const [touch, setTouch] = useState<"FIRST" | "LAST" | "ANY">("FIRST");
   const [sort, setSort] = useState<SortState>({ key: "visitors", dir: "desc" });
-  const { data, loading, error, reload } = useApi<{ items: SourceRow[] } | SourceRow[]>(`/track/sources${qs({ from: p.from, to: p.to, by, touch })}`);
+  const { data, loading, error, reload } = useApi<{ items: SourceRow[] } | SourceRow[]>(`/track/sources${qs({ from: p.from, to: p.to, includeTest: p.test, by, touch })}`);
 
   const items = useMemo(() => {
     const arr = Array.isArray(data) ? data : data?.items ?? [];
@@ -31,9 +31,10 @@ export default function SourcesPage() {
   const tot = items.reduce((a, r) => ({ visitors: a.visitors + num(r.visitors), signups: a.signups + num(r.signups), payers: a.payers + num(r.payers), orders: a.orders + num(r.orders), revenue: a.revenue + num(r.revenue) }), { visitors: 0, signups: 0, payers: 0, orders: 0, revenue: 0 });
 
   const open = (r: SourceRow) => {
-    if (by === "link") return openDrawer("link", r.key);
-    if (by === "source" || by === "campaign") return navigate(`/app/funnel?by=slug&${by}=${encodeURIComponent(r.key ?? "")}${touch === "LAST" ? "&touch=LAST" : ""}`);
-    if (by === "medium" || by === "landing") return navigate(`/app/funnel?by=${by}${touch === "LAST" ? "&touch=LAST" : ""}`);
+    if (by === "link") return r.key && !r.key.startsWith("(") ? openDrawer("link", r.key) : undefined;
+    if (by === "share") return r.key && !r.key.startsWith("(") ? openDrawer("share", r.key) : undefined;
+    if (by === "source" || by === "campaign") return navigate(`/app/funnel?by=slug&${by}=${encodeURIComponent(r.key ?? "")}${touch !== "FIRST" ? `&touch=${touch}` : ""}`);
+    if (by === "medium" || by === "landing" || by === "device" || by === "content" || by === "referrer") return navigate(`/app/funnel?by=${by}${touch !== "FIRST" ? `&touch=${touch}` : ""}`);
   };
 
   const cols: Column<SourceRow>[] = [
@@ -57,7 +58,7 @@ export default function SourcesPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
         <FilterChips value={by} onChange={setBy} options={SOURCE_BY} />
         <span className="mx-1 h-5 w-px bg-border" />
-        <FilterChips value={touch} onChange={setTouch} options={[{ value: "FIRST", label: "처음 들어온 길" }, { value: "LAST", label: "마지막 들어온 길" }]} />
+        <FilterChips value={touch} onChange={setTouch} options={[{ value: "FIRST", label: "처음 들어온 길" }, { value: "LAST", label: "마지막 들어온 길" }, { value: "ANY", label: "둘 중 하나라도" }]} />
       </div>
       <ErrorBox error={error} onRetry={reload} />
 

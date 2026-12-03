@@ -1,22 +1,27 @@
 import { adminFetch } from "@/utils/api";
 
-/** 9절 상품, 쿠폰, 후기, 무료 방 */
+/** 9절 상품, 쿠폰, 후기, 무료 방 (12/03 실제 API 기준) */
 export interface Product {
-  slug: string; name?: string; title?: string; price: number; listPrice?: number; badge?: string | null; isNew?: boolean | number;
-  status?: string; sort?: number; category?: string; updtDate?: string;
+  slug: string; name?: string; price: number; sort?: number;
+  /** active | testing | hidden */
+  status?: string;
+  orders30?: number; revenue30?: number; options?: unknown;
+  specVersion?: string | number; orderKind?: string; deliveryKind?: string; needsPartner?: boolean | number; updtDate?: string;
 }
-export interface ProductForm { price: number; listPrice: number; badge: string; isNew: boolean; status: string; sort: number }
+/** PUT /products/{slug} 는 이 네 가지만 바꾼다(나머지는 응답 ignored[]) */
+export interface ProductForm { name: string; price: number; status: string; sort: number }
 
 export interface Coupon {
-  id?: number; couponId?: number; couponIdx?: number; name: string; code?: string | null;
-  discountType?: string; discountValue?: number; discount?: number; minAmount?: number;
-  startAt?: string; endAt?: string; totalQty?: number | null; issuedQty?: number; usedQty?: number; issued?: number; used?: number;
-  status?: string; memo?: string; regDate?: string;
+  id: number; couponKey?: string; title?: string; code?: string | null;
+  discountType?: "AMOUNT" | "PERCENT" | string; discountValue?: number; maxDiscount?: number | null; minPrice?: number | null;
+  targetSlugs?: string[] | string | null; validDays?: number | null; validFrom?: string | null; validTo?: string | null;
+  issueLimit?: number | null; perUserLimit?: number | null; issuedCount?: number; used?: number; available?: number;
+  status?: string; regDate?: string;
 }
-export const couponId = (c: Coupon) => c.id ?? c.couponId ?? c.couponIdx ?? 0;
 export interface CouponForm {
-  name: string; code: string; discountType: "AMOUNT" | "PERCENT"; discountValue: number; minAmount: number;
-  startAt: string; endAt: string; totalQty: number | null; memo: string;
+  couponKey: string; title: string; discountType: "AMOUNT" | "PERCENT"; discountValue: number;
+  maxDiscount?: number; minPrice?: number; targetSlugs?: string[]; validDays?: number; validFrom?: string; validTo?: string;
+  issueLimit?: number; perUserLimit?: number; code?: string;
 }
 
 export interface Review {
@@ -25,15 +30,20 @@ export interface Review {
 }
 export const reviewId = (r: Review) => r.id ?? r.reviewIdx ?? 0;
 
+/** play = fortune, tarot, lotto, manse, food */
 export interface FreeRoomStat {
-  slug?: string; key?: string; room?: string; name?: string; label?: string;
-  uses?: number; visitors?: number; users?: number; logins?: number; loginUsers?: number; payers?: number; paid?: number; orders?: number; revenue?: number;
+  play: string; label?: string;
+  visitors?: number; entered?: number; played?: number; results?: number; shares?: number;
+  logins?: number; signups?: number; payers?: number; orders?: number; revenue?: number;
 }
 
+/** 빈 값은 빼고 보낸다(서버 기본값을 쓰게) */
+const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)));
+
 export const catalogApi = {
-  updateProduct: (slug: string, f: ProductForm) => adminFetch(`/products/${encodeURIComponent(slug)}`, { method: "PUT", body: f }),
-  createCoupon: (f: CouponForm) => adminFetch<Coupon>("/coupons", { method: "POST", body: { ...f, code: f.code.trim() || undefined } }),
-  issueCoupon: (id: number, userIdx: number) => adminFetch(`/coupons/${id}/issue`, { method: "POST", body: { userIdx } }),
+  updateProduct: (slug: string, f: ProductForm) => adminFetch<{ ignored?: string[] }>(`/products/${encodeURIComponent(slug)}`, { method: "PUT", body: f }),
+  createCoupon: (f: CouponForm) => adminFetch<Coupon>("/coupons", { method: "POST", body: clean(f) }),
+  issueCoupon: (id: number, userIdx: number, reason?: string) => adminFetch<{ publicId?: string; expiresAt?: string }>(`/coupons/${id}/issue`, { method: "POST", body: clean({ userIdx, reason }) }),
   couponStatus: (id: number, status: string) => adminFetch(`/coupons/${id}/status`, { method: "PUT", body: { status } }),
   hideReview: (id: number) => adminFetch(`/reviews/${id}/hide`, { method: "POST" }),
   showReview: (id: number) => adminFetch(`/reviews/${id}/show`, { method: "POST" }),

@@ -78,7 +78,7 @@ export default function AdminsPage() {
       <ErrorBox error={error} onRetry={reload} />
       <DataTable columns={columns} rows={rows} rowKey={(a) => a.adminIdx} loading={loading} error={error ? "관리자 목록을 불러오지 못했어요." : null} empty="관리자가 없어요." />
 
-      <CreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={reload} />
+      <CreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={reload} onTemp={(name, pw) => setTemp({ name, pw })} />
       <EditDialog admin={edit} onClose={() => setEdit(null)} onSaved={reload} />
       <ConfirmDialog
         open={!!reset}
@@ -109,15 +109,17 @@ export default function AdminsPage() {
 
 const label = "mb-1 block text-[12px] font-medium text-muted-foreground";
 
-function CreateDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+function CreateDialog({ open, onClose, onSaved, onTemp }: { open: boolean; onClose: () => void; onSaved: () => void; onTemp: (name: string, pw: string) => void }) {
   const [f, setF] = useState({ loginId: "", name: "", role: "ROLE_ADMIN", password: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) setF({ loginId: "", name: "", role: "ROLE_ADMIN", password: "" }); }, [open]);
-  const ok = /^[A-Za-z0-9_.-]{4,30}$/.test(f.loginId) && f.name.trim() && f.password.length >= 10;
+  const ok = /^[A-Za-z0-9_.-]{4,30}$/.test(f.loginId) && f.name.trim() && (f.password === "" || f.password.length >= 10);
   const save = async () => {
     setBusy(true);
     try {
-      await settingsApi.createAdmin({ ...f, name: f.name.trim() });
+      const r = await settingsApi.createAdmin({ ...f, name: f.name.trim(), password: f.password || undefined });
+      const pw = pickTempPassword(r);
+      if (pw) onTemp(f.name.trim() || f.loginId, pw);
       toast.success("관리자를 추가했어요");
       onSaved();
       onClose();
@@ -132,7 +134,7 @@ function CreateDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>관리자 추가</DialogTitle>
-          <DialogDescription>처음 비밀번호는 10자 이상으로 정하고, 받은 사람이 바꾸게 해 주세요.</DialogDescription>
+          <DialogDescription>처음 비밀번호를 비우면 임시 비밀번호를 만들어 줘요. 받은 사람이 로그인 뒤 바꾸게 해 주세요.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div><label className={label}>아이디 (영문, 숫자 4자 이상)</label><Input value={f.loginId} onChange={(e) => setF({ ...f, loginId: e.target.value.trim() })} autoComplete="off" /></div>
@@ -144,7 +146,7 @@ function CreateDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
               <option value="ROLE_SUPER_ADMIN">최고관리자</option>
             </select>
           </div>
-          <div><label className={label}>처음 비밀번호 (10자 이상)</label><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></div>
+          <div><label className={label}>처음 비밀번호 (10자 이상, 비우면 임시 비밀번호를 만들어 줘요)</label><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>취소</Button>
