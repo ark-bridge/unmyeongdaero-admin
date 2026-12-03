@@ -1,0 +1,26 @@
+import { adminFetch } from "@/utils/api";
+
+export interface ReadingRow {
+  id: number | string; readingId?: number | string; orderNo?: string; userIdx?: number; userName?: string; slug?: string; productName?: string;
+  status: string; createdAt?: string; queuedAt?: string; startedAt?: string; doneAt?: string; finishedAt?: string; elapsedSec?: number; seconds?: number;
+  error?: string; errorMessage?: string; lastError?: string; tries?: number; attempts?: number; chapterDone?: number; chapterTotal?: number; model?: string; workerId?: string;
+}
+export interface ReadingDetail {
+  reading?: ReadingRow & Record<string, unknown>;
+  chapters?: { no?: number; seq?: number; key?: string; title?: string; status?: string; chars?: number; length?: number; error?: string; doneAt?: string; elapsedSec?: number;
+    isFree?: boolean | number; attempts?: number; latencyMs?: number; stopReason?: string; validatorErrors?: unknown; generatedAt?: string }[];
+  [k: string]: unknown;
+}
+
+export const READING_STATUS: Record<string, { label: string; tone: "neutral" | "info" | "success" | "danger" | "warning" }> = {
+  QUEUED: { label: "대기", tone: "neutral" }, PENDING: { label: "대기", tone: "neutral" }, WAITING: { label: "대기", tone: "neutral" },
+  GENERATING: { label: "만드는 중", tone: "info" }, RUNNING: { label: "만드는 중", tone: "info" }, IN_PROGRESS: { label: "만드는 중", tone: "info" }, PROCESSING: { label: "만드는 중", tone: "info" },
+  PARTIAL: { label: "일부만 됨", tone: "warning" }, FALLBACK: { label: "대체 글", tone: "warning" },
+  DONE: { label: "완료", tone: "success" }, COMPLETED: { label: "완료", tone: "success" }, READY: { label: "완료", tone: "success" },
+  FAILED: { label: "실패", tone: "danger" }, ERROR: { label: "실패", tone: "danger" },
+};
+
+export const readingsApi = {
+  get: (id: string | number) => adminFetch<ReadingDetail>(`/readings/${encodeURIComponent(String(id))}`),
+  retry: (id: string | number) => adminFetch(`/readings/${encodeURIComponent(String(id))}/retry`, { method: "POST" }),
+};
