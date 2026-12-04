@@ -1,12 +1,12 @@
 import {
   LayoutDashboard, Filter, DoorOpen, Waypoints, Route, Link2, Share2, Users, CreditCard, ScrollText,
-  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History,
+  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity,
 } from "lucide-react";
 
 /** 사이드바 항목 키 - 화면이 activeTab 으로 넘긴다 */
 export type AdminTab =
   | "dashboard"
-  | "funnel" | "room-steps" | "sources" | "journey"
+  | "funnel" | "room-steps" | "sources" | "journey" | "insights"
   | "links" | "shares"
   | "users" | "orders" | "readings"
   | "products" | "coupons" | "reviews" | "free-rooms"
@@ -38,6 +38,7 @@ export const GROUPS: NavGroup[] = [
     { key: "room-steps", label: "방 안 단계", path: "/app/room-steps", icon: DoorOpen, desc: "3-2절: 방 안에서 어느 단계에서 나가는지" },
     { key: "sources", label: "유입 경로", path: "/app/sources", icon: Waypoints, desc: "3-3절: 어디서 와서 얼마나 결제하는지" },
     { key: "journey", label: "한 사람 여정", path: "/app/journey", icon: Route, desc: "3-4절: 한 사람이 들어와 결제하기까지" },
+    { key: "insights", label: "행동 지표", path: "/app/insights", icon: Activity, desc: "3-5절: 방 값 창에서 결제 누름, 후기 작성률, 검색어, 결제 실패, 대기 이탈" },
   ] },
   { key: "link", label: "링크", items: [
     { key: "links", label: "뿌리는 링크", path: "/app/links", icon: Link2, star: true, desc: "4절: 링크 만들기, 링크별 클릭부터 결제까지" },

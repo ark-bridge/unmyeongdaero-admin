@@ -10,6 +10,7 @@ import FunnelPage from "./app/funnel/page";
 import RoomStepsPage from "./app/room-steps/page";
 import SourcesPage from "./app/sources/page";
 import JourneyPage from "./app/journey/page";
+import InsightsPage from "./app/insights/page";
 import LinksPage from "./app/links/page";
 import SharesPage from "./app/shares/page";
 import UsersPage from "./app/users/page";
@@ -30,6 +31,7 @@ const PAGES: Record<string, () => ReactElement> = {
   "/app/room-steps": RoomStepsPage,
   "/app/sources": SourcesPage,
   "/app/journey": JourneyPage,
+  "/app/insights": InsightsPage,
   "/app/links": LinksPage,
   "/app/shares": SharesPage,
   "/app/users": UsersPage,
