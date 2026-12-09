@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Filter, DoorOpen, Waypoints, Route, Link2, Share2, Users, CreditCard, ScrollText,
-  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare,
+  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap,
 } from "lucide-react";
 
 /** 사이드바 항목 키 - 화면이 activeTab 으로 넘긴다 */
@@ -9,6 +9,7 @@ export type AdminTab =
   | "funnel" | "room-steps" | "sources" | "journey" | "insights"
   | "links" | "shares"
   | "users" | "orders" | "readings" | "inquiries"
+  | "m2net-events" | "m2net-status"
   | "products" | "coupons" | "reviews" | "free-rooms"
   | "config" | "admins" | "audit";
 
@@ -49,6 +50,10 @@ export const GROUPS: NavGroup[] = [
     { key: "orders", label: "결제", path: "/app/orders", icon: CreditCard, desc: "7절" },
     { key: "readings", label: "풀이 결과지", path: "/app/readings", icon: ScrollText, desc: "8절" },
     { key: "inquiries", label: "1:1 문의", path: "/app/inquiries", icon: MessageSquare, star: true, desc: "9-1절: 회원 문의에 답하기, 닫기" },
+  ] },
+  { key: "m2net", label: "엠투넷", items: [
+    { key: "m2net-events", label: "결제 알림", path: "/app/m2net/events", icon: BellRing, desc: "엠투넷 결제 알림 원문, 실패한 알림 다시 처리 (m2net-pay-contract.md)" },
+    { key: "m2net-status", label: "연결 상태", path: "/app/m2net/status", icon: PlugZap, desc: "엠투넷 켜짐/꺼짐, 키 있음/없음, 주소 (m2net-pay-contract.md)" },
   ] },
   { key: "goods", label: "상품과 운영", items: [
     { key: "products", label: "상품", path: "/app/products", icon: Package, desc: "9절" },

@@ -3,22 +3,34 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import { LinkText } from "@/components/admin/drawer-host";
 import { DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
 import { PeriodBar } from "@/components/admin/track-kit";
+import { M2netModeBanner, useM2netStatus } from "@/components/admin/m2net-kit";
 import { Input } from "@/components/ui/input";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { DRAWER_CHANGED, openDrawer } from "@/lib/drawer-store";
-import { fmtDateTime, fmtNum, fmtWon, maskName, num } from "@/lib/format";
+import { fmtDateTime, fmtNum, fmtWon, maskName, num, truthy } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
-import { ORDER_STATUS, PAY_METHOD } from "@/services/common";
+import { ORDER_STATUS, PAY_METHOD, PAY_METHOD_FILTER, isRealPay } from "@/services/common";
 import { groupName } from "@/services/track";
 import type { OrderRow } from "@/services/orders";
 
 type Status = "" | "PAID" | "PARTIAL_REFUNDED" | "REFUNDED" | "CREATED" | "CANCELED";
 
+type Method = "" | (typeof PAY_METHOD_FILTER)[number];
+
+/** 결제 방법 표시 - 엠투넷(실제 돈)과 가짜 결제를 한눈에 */
+function MethodBadge({ method, provider }: { method?: string; provider?: string }) {
+  if (isRealPay(method, provider)) return <StatusBadge tone="info">엠투넷</StatusBadge>;
+  if (method === "MOCK") return <StatusBadge tone="neutral">가짜 결제</StatusBadge>;
+  if (method === "FREE_COUPON") return <StatusBadge tone="primary">무료 쿠폰</StatusBadge>;
+  return <span className="text-muted-foreground">{PAY_METHOD[String(method)] ?? method ?? "-"}</span>;
+}
+
 /** 결제(7절) - 주문 목록, 줄을 누르면 주문 서랍(환불은 거기서) */
 export default function OrdersPage() {
   const [p] = usePeriod();
   const [status, setStatus] = useState<Status>("PAID");
-  const [method, setMethod] = useState("");
+  const [method, setMethod] = useState<Method>("");
+  const m2 = useM2netStatus();
   const [slug, setSlug] = useState("");
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 300);
@@ -39,8 +51,19 @@ export default function OrdersPage() {
     { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{maskName(r.userName)} #{r.userIdx}</LinkText> : "-") },
     { key: "items", header: "상품", cell: (r) => <span className="line-clamp-1 max-w-[200px]">{(r.items ?? []).join(", ") || "-"}</span> },
     { key: "amount", header: "금액", align: "right", cell: (r) => <span className="tnum font-semibold">{fmtWon(r.payAmount)}</span> },
-    { key: "status", header: "상태", cell: (r) => { const s = ORDER_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status; } },
-    { key: "method", header: "방법", hideBelow: "md", cell: (r) => <span className="text-muted-foreground">{PAY_METHOD[String(r.method)] ?? r.method ?? "-"}</span> },
+    {
+      key: "status", header: "상태",
+      cell: (r) => {
+        const s = ORDER_STATUS[String(r.status)];
+        return (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            {s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status}
+            {truthy(r.needsRefund) || num(r.needsRefund) > 0 ? <StatusBadge tone="danger" dot>환불 필요</StatusBadge> : null}
+          </span>
+        );
+      },
+    },
+    { key: "method", header: "방법", hideBelow: "md", cell: (r) => <MethodBadge method={r.method} provider={r.provider} /> },
     {
       key: "src", header: "들어온 길", hideBelow: "md",
       cell: (r) => (
@@ -58,6 +81,7 @@ export default function OrdersPage() {
     <AdminLayout activeTab="orders">
       <PageHeader title="결제" count={list.error ? null : list.total} description="줄을 누르면 주문 상세와 들어온 길, 결과지 상태가 보여요. 환불도 거기서 해요."
         actions={<PeriodBar onReload={list.reload} loading={list.loading} />} />
+      <M2netModeBanner status={m2.status} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatTile label="이 조건의 주문" value={loaded ? `${fmtNum(list.total)}건` : "–"} />
         <StatTile label="이 쪽 금액 합" value={loaded ? fmtWon(pageSum) : "–"} sub="지금 보이는 줄만 더한 값" />
@@ -69,16 +93,18 @@ export default function OrdersPage() {
           { value: "REFUNDED", label: "환불" }, { value: "CREATED", label: "결제 전" }, { value: "CANCELED", label: "취소" },
         ]} />
         <div className="flex flex-wrap gap-2">
-          <select className={selectCls} value={method} onChange={(e) => setMethod(e.target.value)}>
+          <select className={selectCls} value={method} onChange={(e) => setMethod(e.target.value as Method)} aria-label="결제 방법">
             <option value="">결제 방법 전체</option>
-            {Object.entries(PAY_METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {PAY_METHOD_FILTER.map((k) => <option key={k} value={k}>{k === "PG" ? "엠투넷(실제 결제)" : PAY_METHOD[k]}</option>)}
           </select>
           <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="상품 코드" className="h-9 w-32 bg-card" />
           <SearchInput value={q} onChange={setQ} placeholder="주문번호, 회원" className="w-56" />
         </div>
       </div>
       <DataTable columns={cols} rows={list.items} rowKey={(r) => r.orderNo} loading={list.loading} error={list.error}
-        empty="조건에 맞는 주문이 없어요." onRowClick={(r) => openDrawer("order", r.orderNo, { fresh: true })}
+        empty="조건에 맞는 주문이 없어요."
+        rowClassName={(r) => (truthy(r.needsRefund) || num(r.needsRefund) > 0 ? "bg-destructive/5" : undefined)}
+        onRowClick={(r) => openDrawer("order", r.orderNo, { fresh: true })}
         page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />
     </AdminLayout>
   );

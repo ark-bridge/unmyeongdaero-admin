@@ -17,6 +17,8 @@ import UsersPage from "./app/users/page";
 import OrdersPage from "./app/orders/page";
 import ReadingsPage from "./app/readings/page";
 import InquiriesPage from "./app/inquiries/page";
+import M2netEventsPage from "./app/m2net/events/page";
+import M2netStatusPage from "./app/m2net/status/page";
 import ProductsPage from "./app/products/page";
 import CouponsPage from "./app/coupons/page";
 import ReviewsPage from "./app/reviews/page";
@@ -39,6 +41,8 @@ const PAGES: Record<string, () => ReactElement> = {
   "/app/orders": OrdersPage,
   "/app/readings": ReadingsPage,
   "/app/inquiries": InquiriesPage,
+  "/app/m2net/events": M2netEventsPage,
+  "/app/m2net/status": M2netStatusPage,
   "/app/products": ProductsPage,
   "/app/coupons": CouponsPage,
   "/app/reviews": ReviewsPage,

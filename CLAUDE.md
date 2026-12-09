@@ -47,7 +47,7 @@ API 를 같이 띄우려면 `saju-backend` 의 `run-local.bat`(관리자 API 는
   서랍 안에서 다른 것을 누르면 위에 쌓이고 "뒤로" 단추로 돌아간다. 목록에서 열 때는 `{ fresh: true }`.
   서랍에서 무언가 바꾸면 `notifyChanged()` → 목록 화면은 `DRAWER_CHANGED` 이벤트를 듣고 다시 부른다.
 - 서랍: `drawers/UserDrawer`(기본, 주문, 결과지, 후기, 로그인, 공유, 쿠폰, 관리 기록, 정지/해제),
-  `OrderDrawer`(항목, 쿠폰, 들어온 길, 결과지, 환불 확인 창), `LinkDrawer`(주소 복사, 멈춤/켜기, 고치기, 기간 숫자, 퍼널, 날짜별, 결제 목록),
+  `OrderDrawer`(항목, 결제사(엠투넷 TID, 취소 가능 기한 = 결제 +7일), 엠투넷 알림, 쿠폰, 들어온 길, 결과지, 환불: 전액/상품 골라, 사유, 마지막 확인), `LinkDrawer`(주소 복사, 멈춤/켜기, 고치기, 기간 숫자, 퍼널, 날짜별, 결제 목록),
   `ShareDrawer`, `ReadingDrawer`(장 목록, 실패/일부만 됨 다시 시도). 링크 만들기/고치기는 `LinkFormDialog`.
 - 색은 토큰만(`bg-primary` 파랑 #1d3a94 + `text-primary-foreground` 흰색). 흰 바탕 강조 글자는 `text-gold`(값은 파랑).
 
@@ -57,6 +57,7 @@ API 를 같이 띄우려면 `saju-backend` 의 `run-local.bat`(관리자 API 는
 - 추적: 단계 퍼널(3-1), 방 안 단계(3-2), 유입 경로(3-3), 한 사람 여정(3-4)
 - 링크: 뿌리는 링크(4, 최종 주소 `https://www.unmyeongdaero.co.kr/go/{code}`), 공유 링크 성과(5, 공유한 사람 순위 탭)
 - 회원과 결제: 회원(6), 결제(7), 풀이 결과지(8), 1:1 문의(9-1, 목록 + 오른쪽 서랍에서 답변 쓰기, 고치기, 닫기)
+- 엠투넷: 결제 알림(/app/m2net/events, 원문 보기, [다시 처리]), 연결 상태(/app/m2net/status, 키는 있음/없음만). 약속은 `saju-backend/docs/m2net-pay-contract.md` 관리자 API 절
 - 상품과 운영: 상품, 쿠폰, 후기, 무료 방 통계(9)
 - 설정: 운영 설정, 관리자 계정, 관리자 활동 기록(10)
 

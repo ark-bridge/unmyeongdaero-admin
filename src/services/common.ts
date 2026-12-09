@@ -35,8 +35,24 @@ export const ORDER_STATUS: Record<string, { label: string; tone: "success" | "wa
 };
 
 export const PAY_METHOD: Record<string, string> = {
-  PG: "카드 등(PG)", MOCK: "시험 결제", FREE_COUPON: "무료 쿠폰", CARD: "카드", KAKAOPAY: "카카오페이", NAVERPAY: "네이버페이", TOSSPAY: "토스페이", TRANSFER: "계좌이체",
+  PG: "엠투넷 카드", MOCK: "가짜 결제", FREE_COUPON: "무료 쿠폰", CARD: "카드", KAKAOPAY: "카카오페이", NAVERPAY: "네이버페이", TOSSPAY: "토스페이", TRANSFER: "계좌이체",
 };
+
+/** 결제 목록의 방법 고르기 - 운명대로가 실제로 쓰는 것만 */
+export const PAY_METHOD_FILTER = ["PG", "MOCK", "FREE_COUPON"] as const;
+
+/** 실제 돈이 오가는 결제(엠투넷)인지 */
+export const isRealPay = (method?: unknown, provider?: unknown) =>
+  String(provider ?? "").toUpperCase() === "M2NET" || String(method ?? "").toUpperCase() === "PG";
+
+/** 엠투넷 카드 취소 가능 기한 - 결제 시각 + 7일 (한국 시각 "YYYY-MM-DD HH:mm:ss" 기준) */
+export const kstToDate = (s?: string | null): Date | null => {
+  if (!s) return null;
+  const t = s.trim().replace(" ", "T");
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : `${t}+09:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+export const fmtKst = (d: Date) => new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
 
 export const SOCIAL: Record<string, string> = { KAKAO: "카카오", NAVER: "네이버", GOOGLE: "구글", APPLE: "애플", EMAIL: "이메일", LOCAL: "아이디" };
 
