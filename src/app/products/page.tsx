@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { DataTable, ErrorBox, PageHeader, SearchInput, StatusBadge, selectCls, type Column } from "@/components/admin/kit";
+import { ErrorBox, PageHeader, SearchInput, StatusBadge, selectCls } from "@/components/admin/kit";
+import { cn } from "@/components/ui/utils";
+import { productThumb } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, errorText } from "@/hooks/use-api";
-import { fmtNum, fmtWon, num } from "@/lib/format";
+import { fmtDate, fmtNum, fmtWon, num, truthy } from "@/lib/format";
 import { asList, catalogApi, type Product, type ProductForm } from "@/services/catalog";
 
 const STATUS: Record<string, { label: string; tone: "success" | "neutral" | "warning" }> = {
@@ -16,6 +18,8 @@ const STATUS: Record<string, { label: string; tone: "success" | "neutral" | "war
   hidden: { label: "숨김", tone: "neutral" },
 };
 const statusOf = (s?: string) => STATUS[String(s ?? "").toLowerCase()];
+/** 받는 것(deliveryKind) */
+const DELIVERY: Record<string, string> = { REPORT: "결과지", CLIENT: "화면에서 바로", IMAGE: "그림", PHOTO: "사진" };
 
 /** 9절 상품 - 이름, 가격, 상태, 순서만 여기서 바꾼다 */
 export default function ProductsPage() {
@@ -28,25 +32,67 @@ export default function ProductsPage() {
     return k ? all.filter((p) => `${p.slug} ${p.name ?? ""}`.toLowerCase().includes(k)) : all;
   }, [data, q]);
 
-  const columns: Column<Product>[] = [
-    { key: "sort", header: "순서", width: 60, align: "right", cell: (p) => <span className="tnum">{p.sort ?? "-"}</span> },
-    { key: "name", header: "이름", cell: (p) => <div><div className="font-medium">{p.name ?? "-"}</div><div className="font-mono text-[11.5px] text-muted-foreground">{p.slug}</div></div> },
-    { key: "price", header: "가격", align: "right", cell: (p) => <b className="tnum">{fmtWon(p.price)}</b> },
-    { key: "status", header: "상태", cell: (p) => { const s = statusOf(p.status); return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : p.status ?? "-"; } },
-    { key: "o30", header: "최근 30일 주문", align: "right", cell: (p) => <span className="tnum">{fmtNum(p.orders30)}건</span> },
-    { key: "r30", header: "최근 30일 매출", align: "right", cell: (p) => <span className="tnum">{fmtWon(p.revenue30)}</span> },
-    { key: "kind", header: "종류", hideBelow: "lg", cell: (p) => <span className="text-[12px] text-muted-foreground">{[p.orderKind, p.deliveryKind].filter(Boolean).join(", ") || "-"}</span> },
-  ];
+  const tot = rows.reduce((t, x) => ({ o: t.o + num(x.orders30), r: t.r + num(x.revenue30) }), { o: 0, r: 0 });
 
   return (
     <AdminLayout activeTab="products">
-      <PageHeader title="상품" count={rows.length} description="줄을 누르면 이름, 가격, 상태, 순서를 고칠 수 있어요." />
+      <PageHeader title="상품" count={rows.length} description="카드를 누르면 이름, 가격, 상태, 순서를 바꿀 수 있어요. 바꾸면 바로 사이트에 보여요." />
       <div className="mb-3 flex items-center gap-2 rounded-lg border bg-muted/50 px-4 py-2.5 text-[12.5px] text-muted-foreground">
         <Info className="h-4 w-4 shrink-0" />정가, 배지, 새것 표시는 여기서 못 바꿔요. 앱의 products.live.json 에서 바꿔요.
       </div>
       <ErrorBox error={error} onRetry={reload} />
       <div className="mb-3"><SearchInput value={q} onChange={setQ} placeholder="이름, 코드로 찾기" className="w-64" /></div>
-      <DataTable columns={columns} rows={rows} rowKey={(p) => p.slug} loading={loading} error={error ? "상품을 불러오지 못했어요." : null} empty="상품이 없어요." onRowClick={setEdit} />
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
+        <span>최근 30일 주문 <b className="tnum text-foreground">{fmtNum(tot.o)}건</b></span>
+        <span>최근 30일 매출 <b className="tnum text-foreground">{fmtWon(tot.r)}</b></span>
+      </div>
+      {loading && !data ? <div className="rounded-xl border bg-card py-16 text-center text-[13px] text-muted-foreground">불러오는 중…</div>
+        : rows.length === 0 ? <div className="rounded-xl border bg-card py-16 text-center text-[13px] text-muted-foreground">상품이 없어요.</div> : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {rows.map((p) => {
+            const s = statusOf(p.status);
+            const opts = (Array.isArray(p.options) ? p.options : []) as { id?: string; label?: string; price?: number }[];
+            const thumb = productThumb(p.slug);
+            const hidden = String(p.status).toLowerCase() === "hidden";
+            return (
+              <button key={p.slug} type="button" onClick={() => setEdit(p)}
+                className={cn("group flex flex-col overflow-hidden rounded-xl border bg-card text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md", hidden && "opacity-60")}>
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                  {thumb
+                    ? <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                    : <div className="grid h-full place-items-center text-[12px] text-muted-foreground">그림 없음</div>}
+                  {s && <span className="absolute left-2 top-2 rounded-md bg-white/95 shadow-sm"><StatusBadge tone={s.tone}>{s.label}</StatusBadge></span>}
+                  <span className="tnum absolute right-2 top-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[11px] text-white">순서 {p.sort ?? "-"}</span>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <div>
+                    <div className="text-[15px] font-bold leading-snug">{p.name ?? "-"}</div>
+                    <div className="font-mono text-[11.5px] text-muted-foreground">{p.slug}</div>
+                  </div>
+                  <div className="tnum text-[18px] font-bold text-primary">{fmtWon(p.price)}</div>
+                  {opts.length > 0 && (
+                    <div className="space-y-0.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-[12px]">
+                      {opts.map((o, i) => <div key={o.id ?? i} className="flex justify-between gap-2"><span className="text-muted-foreground">{o.label ?? o.id}</span><span className="tnum font-medium">{fmtWon(o.price)}</span></div>)}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 text-[11.5px]">
+                    <span className="rounded-full border px-2 py-0.5 text-muted-foreground">{DELIVERY[String(p.deliveryKind)] ?? p.deliveryKind ?? "-"}</span>
+                    {truthy(p.needsPartner) && <span className="rounded-full border px-2 py-0.5 text-muted-foreground">상대 정보 필요</span>}
+                  </div>
+                  <div className="mt-auto grid grid-cols-2 gap-2 border-t pt-3">
+                    <div><div className="text-[11.5px] text-muted-foreground">30일 주문</div><div className="tnum text-[14px] font-semibold">{fmtNum(p.orders30)}건</div></div>
+                    <div className="text-right"><div className="text-[11.5px] text-muted-foreground">30일 매출</div><div className="tnum text-[14px] font-semibold">{fmtWon(p.revenue30)}</div></div>
+                  </div>
+                  <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+                    <span>고친 때 {fmtDate(p.updtDate)}</span>
+                    <span className="font-medium text-primary opacity-0 transition group-hover:opacity-100">고치기 →</span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <EditDialog product={edit} onClose={() => setEdit(null)} onSaved={reload} />
     </AdminLayout>
   );

@@ -227,3 +227,27 @@ export function playResult(play: string, r: unknown): string {
   if (parts.length) return parts.map(String).join(", ");
   return JSON.stringify(o).slice(0, 80);
 }
+
+/* ---------------- 상품 썸네일 ---------------- */
+/** 운명대로 사이트의 상품 카드 그림(앱 lib/data/products.live.json media.card, 없는 것은 방 그림) */
+const SITE = "https://www.unmyeongdaero.co.kr";
+const THUMBS: Record<string, string> = {
+  "jeongtong-saju": "/media/v3/jeongtong/room/J-card.webp",
+  love: "/media/v3/miho/room/L-card.webp",
+  solo: "/media/uploads/product-thumbnails/solo/fe9154a5-83c8-4100-bf52-1fe7a46239e3.png",
+  charm: "/media/uploads/product-thumbnails/charm/61b88035-2b1d-4a93-b0a8-aab1f76a2baf.png",
+  compatibility: "/media/v3/compat/room/C-card.webp",
+  reunion: "/media/v3/reunion/room/R-card.webp",
+  marriage: "/media/v3/marriage/room/M-card.webp",
+  wealth: "/media/v3/wealth/room/W-card.webp",
+  suneung: "/media/uploads/product-thumbnails/suneung/946363dd-2c67-4003-a9a7-61832c8ec239.png",
+  "2027-newyear": "/media/v3/newyear/room/N-card.webp",
+  "christmas-2026": "/media/v3/xmas/room/X-card.webp",
+  "tarot-reading": "/media/v3/tarot/room/TA-card.webp",
+  "four-cut": "/media/v3/film/room/og.jpg",
+  talisman: "/media/v3/talisman/room/T-card.jpg",
+  oneline: "/media/v3/halmae/room/og.jpg",
+  manse: "/media/v3/free/manse/tile.webp",
+  lotto: "/media/v3/free/lotto/tile.webp",
+};
+export const productThumb = (slug?: string | null) => (slug && THUMBS[slug] ? SITE + THUMBS[slug] : null);
