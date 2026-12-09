@@ -8,6 +8,7 @@ import { useApi } from "@/hooks/use-api";
 import { fmtNum, fmtWon, num, pct, qs } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
 import { asList, type FreeRoomStat } from "@/services/catalog";
+import { openDrawer } from "@/lib/drawer-store";
 
 type Key = "visitors" | "entered" | "played" | "results" | "shares" | "logins" | "signups" | "payers" | "orders" | "revenue";
 const KEYS: Key[] = ["visitors", "entered", "played", "results", "shares", "logins", "signups", "payers", "orders", "revenue"];
@@ -52,7 +53,7 @@ export default function FreeRoomsPage() {
 
   return (
     <AdminLayout activeTab="free-rooms">
-      <PageHeader title="무료 방 통계" description="무료 방(오늘의 운세, 타로, 로또, 만세력 등)에 온 사람이 놀고, 로그인하고, 유료 결제까지 가는지 봐요. 작은 숫자는 방문 대비 비율이에요." actions={<PeriodBar onReload={reload} loading={loading} />} />
+      <PageHeader title="무료 방 통계" description="무료 방(오늘의 운세, 타로, 로또, 만세력 등)에 온 사람이 놀고, 로그인하고, 유료 결제까지 가는지 봐요. 작은 숫자는 방문 대비 비율이에요. 방을 누르면 날짜별 숫자와 최근 결과가 나와요." actions={<PeriodBar onReload={reload} loading={loading} />} />
       <ErrorBox error={error} onRetry={reload} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="무료 방 방문" value={fmtNum(t.visitors)} sub={`놀이 ${fmtNum(t.played)} (${pct(t.played, t.visitors)})`} icon={<Gift className="h-5 w-5" />} tone="primary" />
@@ -61,7 +62,7 @@ export default function FreeRoomsPage() {
         <StatTile label="유료 결제한 사람" value={fmtNum(t.payers)} sub={`방문의 ${pct(t.payers, t.visitors, 2)}, ${fmtWon(t.revenue)}`} icon={<CreditCard className="h-5 w-5" />} tone="success" />
       </div>
       <div className="mb-4">
-        <DataTable columns={columns} rows={rows} rowKey={(r) => r.play} loading={loading} error={error ? "통계를 불러오지 못했어요." : null} empty="이 기간에 무료 방 방문이 없어요." />
+        <DataTable columns={columns} rows={rows} rowKey={(r) => r.play} onRowClick={(r) => openDrawer("freeroom", r.play, { fresh: true })} loading={loading} error={error ? "통계를 불러오지 못했어요." : null} empty="이 기간에 무료 방 방문이 없어요." />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="방문 순위">

@@ -12,10 +12,12 @@ import { fmtDateTime, fmtNum, fmtPhone, fmtWon, num, truthy } from "@/lib/format
 import { navigate } from "@/lib/nav";
 import { ORDER_STATUS, SOCIAL, USER_STATUS } from "@/services/common";
 import { READING_STATUS } from "@/services/readings";
+import { INQUIRY_STATUS } from "@/services/inquiries";
+import { ACTION_LABEL } from "@/lib/audit-labels";
 import { usersApi, type UserDetail } from "@/services/users";
 import UserOverview from "./UserOverview";
 
-type Tab = "overview" | "info" | "orders" | "readings" | "reviews" | "logins" | "shares" | "coupons" | "admin";
+type Tab = "overview" | "info" | "orders" | "readings" | "reviews" | "inquiries" | "logins" | "shares" | "coupons" | "admin";
 
 /** 회원 서랍 - GET /users/{idx} */
 export default function UserDrawer({ userIdx }: { userIdx: number }) {
@@ -80,6 +82,7 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
             { key: "orders", label: "주문", count: orders.length },
             { key: "readings", label: "결과지", count: data.readings?.length },
             { key: "reviews", label: "후기", count: data.reviews?.length },
+            { key: "inquiries", label: "문의", count: data.inquiries?.length },
             { key: "logins", label: "로그인", count: data.logins?.length },
             { key: "shares", label: "공유", count: data.shares?.length },
             { key: "coupons", label: "쿠폰", count: data.coupons?.length },
@@ -153,12 +156,22 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           )}
 
           {tab === "reviews" && (
-            <MiniTable rows={data.reviews} empty="후기가 없어요." cols={[
+            <MiniTable rows={data.reviews} empty="후기가 없어요." onRow={(r) => r.id && openDrawer("review", r.id)} cols={[
               { h: "상품", c: (r) => <ProductName slug={r.slug} /> },
               { h: "별점", c: (r) => (r.rating != null ? `${r.rating}점` : "-") },
               { h: "내용", c: (r) => <span className="line-clamp-2">{r.body ?? r.content ?? "-"}</span> },
               { h: "보임", c: (r) => (truthy(r.hidden) ? <StatusBadge>숨김</StatusBadge> : <StatusBadge tone="success">보임</StatusBadge>) },
               { h: "때", c: (r) => fmtDateTime(r.regDate) },
+            ]} />
+          )}
+
+          {tab === "inquiries" && (
+            <MiniTable rows={data.inquiries} empty="문의가 없어요." onRow={(q) => openDrawer("inquiry", q.id)} cols={[
+              { h: "분류", c: (q) => q.category ?? "-" },
+              { h: "제목", c: (q) => <LinkText onClick={() => openDrawer("inquiry", q.id)}><span className="line-clamp-1">{q.title ?? "-"}</span></LinkText> },
+              { h: "상태", c: (q) => { const s = INQUIRY_STATUS[String(q.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : q.status ?? "-"; } },
+              { h: "주문", c: (q) => (q.relatedOrderNo ? <LinkText onClick={() => openDrawer("order", q.relatedOrderNo!)}>{q.relatedOrderNo}</LinkText> : "-") },
+              { h: "때", c: (q) => fmtDateTime(q.regDate) },
             ]} />
           )}
 
@@ -173,8 +186,8 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           )}
 
           {tab === "coupons" && (
-            <MiniTable rows={data.coupons} empty="받은 쿠폰이 없어요." cols={[
-              { h: "쿠폰", c: (c) => c.title ?? c.couponKey ?? "-" },
+            <MiniTable rows={data.coupons} empty="받은 쿠폰이 없어요." onRow={(c) => c.couponIdx && openDrawer("coupon", c.couponIdx)} cols={[
+              { h: "쿠폰", c: (c) => (c.couponIdx ? <LinkText onClick={() => openDrawer("coupon", c.couponIdx!)}>{c.title ?? c.couponKey ?? "-"}</LinkText> : c.title ?? c.couponKey ?? "-") },
               { h: "상태", c: (c) => (c.usedAt ? <StatusBadge tone="success">씀</StatusBadge> : <StatusBadge>{c.status ?? "-"}</StatusBadge>) },
               { h: "받은 이유", c: (c) => c.issueReason ?? "-" },
               { h: "끝나는 때", c: (c) => fmtDateTime(c.expiresAt) },
@@ -184,8 +197,8 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           {tab === "admin" && (
             <MiniTable rows={data.adminLogs} empty="관리자 기록이 없어요." cols={[
               { h: "때", c: (l) => fmtDateTime(l.at) },
-              { h: "관리자", c: (l) => l.adminLoginId ?? "-" },
-              { h: "한 일", c: (l) => l.action ?? "-" },
+              { h: "관리자", c: (l) => (l.adminIdx ? <LinkText onClick={() => openDrawer("admin", l.adminIdx!)}>{l.adminName ?? l.adminLoginId ?? `#${l.adminIdx}`}</LinkText> : l.adminLoginId ?? "-") },
+              { h: "한 일", c: (l) => ACTION_LABEL[String(l.action)] ?? l.action ?? "-" },
               { h: "내용", c: (l) => <span className="line-clamp-2 break-all text-[11.5px] text-muted-foreground">{typeof l.detail === "string" ? l.detail : l.detail ? JSON.stringify(l.detail) : ""}</span> },
             ]} />
           )}

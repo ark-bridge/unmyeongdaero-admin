@@ -3,18 +3,25 @@ import { toast } from "sonner";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { LinkText } from "@/components/admin/drawer-host";
-import { ConfirmDialog, DataTable, DetailDrawer, Field, FilterChips, PageHeader, Section, StatusBadge, type Column } from "@/components/admin/kit";
+import { ConfirmDialog, DataTable, DetailDrawer, Field, FilterChips, PageHeader, SearchInput, Section, StatusBadge, useDebounced, type Column } from "@/components/admin/kit";
 import { M2netModeBanner, useM2netStatus } from "@/components/admin/m2net-kit";
 import { Button } from "@/components/ui/button";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { errorText } from "@/hooks/use-api";
 import { openDrawer } from "@/lib/drawer-store";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, fmtWon } from "@/lib/format";
 import {
   EVENT_STATUS, eventAt, eventError, eventId, eventOrder, eventStatus, m2netApi, prettyJson, type M2netEvent,
 } from "@/services/m2net";
 
 type Chip = "" | "ERROR" | "PENDING" | "OK" | "DUP" | "IGNORED";
+/** 알림 종류(엠투넷 msg) */
+const REASON: Record<string, { label: string; tone: "primary" | "warning" | "neutral" }> = {
+  PAY: { label: "결제", tone: "primary" }, CANCEL_PAY: { label: "결제 취소", tone: "warning" }, NOTI: { label: "결제", tone: "primary" }, RESULT_PAY: { label: "결제", tone: "primary" },
+};
+const reasonOf = (e: M2netEvent) => String(e.reason ?? (e.payload as Record<string, unknown> | undefined)?.msg ?? e.kind ?? "");
+/** 원문 etcinfo 에서 카드 이름만 */
+const cardOf = (e: M2netEvent) => { const t = String((e.payload as Record<string, unknown> | undefined)?.etcinfo ?? ""); return /cardName\[([^\]]*)\]/.exec(t)?.[1] ?? null; };
 
 /**
  * 엠투넷 결제 알림 - GET /m2net/events?status&page&size, POST /m2net/events/{id}/reprocess.
@@ -29,7 +36,9 @@ export default function M2netEventsPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const list = useAdminList<M2netEvent>("/m2net/events", { status: chip, size: 30 }, [chip]);
+  const [oidQ, setOidQ] = useState("");
+  const doid = useDebounced(oidQ.trim());
+  const list = useAdminList<M2netEvent>("/m2net/events", { status: chip, oid: doid, size: 30 }, [chip, doid]);
 
   const reprocess = async () => {
     const id = open ? eventId(open) : null;
@@ -66,7 +75,11 @@ export default function M2netEventsPage() {
       key: "oid", header: "주문번호",
       cell: (r) => { const no = eventOrder(r); return no ? <LinkText onClick={() => openDrawer("order", no, { fresh: true })}><span className="font-mono text-[12px]">{no}</span></LinkText> : "-"; },
     },
+    { key: "reason", header: "종류", width: 90, cell: (r) => { const k = reasonOf(r); const s = REASON[k]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : <span className="text-[12px]">{k || "-"}</span>; } },
+    { key: "amount", header: "금액", align: "right", width: 100, cell: (r) => <span className="tnum font-semibold">{r.amount != null ? fmtWon(r.amount) : "-"}</span> },
+    { key: "tid", header: "엠투넷 거래번호", hideBelow: "lg", cell: (r) => <span className="font-mono text-[11.5px] text-muted-foreground">{r.tid ?? "-"}</span> },
     { key: "st", header: "처리", width: 100, cell: statusBadge },
+    { key: "tries", header: "처리 횟수", align: "right", width: 80, hideBelow: "md", cell: (r) => <span className={`tnum ${Number(r.attempts) > 1 ? "font-semibold text-warning" : "text-muted-foreground"}`}>{r.attempts ?? "-"}</span> },
     { key: "err", header: "메모", hideBelow: "md", cell: (r) => <span className="line-clamp-1 text-[12px] text-muted-foreground" title={eventError(r) ?? undefined}>{eventError(r) ?? "-"}</span> },
   ];
 
@@ -79,7 +92,8 @@ export default function M2netEventsPage() {
         actions={<Button variant="outline" size="sm" className="h-9" onClick={list.reload} disabled={list.loading}>새로고침</Button>} />
       <M2netModeBanner status={m2.status} />
 
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <SearchInput value={oidQ} onChange={setOidQ} placeholder="주문번호 (UD-...)" className="w-64" />
         <FilterChips<Chip> value={chip} onChange={setChip} options={[
           { value: "", label: "전체" }, { value: "ERROR", label: "실패" }, { value: "PENDING", label: "처리 전" },
           { value: "OK", label: "반영됨" }, { value: "DUP", label: "이미 반영" }, { value: "IGNORED", label: "무시" },
@@ -115,7 +129,12 @@ export default function M2netEventsPage() {
               {open.processedAt && <Field label="처리한 때"><span className="tnum">{open.processedAt}</span></Field>}
               <Field label="처리">{statusBadge(open)}{eventError(open) && <div className="mt-1 text-[12.5px] text-muted-foreground">{eventError(open)}</div>}</Field>
               <Field label="주문번호">{oid ? <span className="break-all font-mono text-[12px]">{oid}</span> : "-"}</Field>
-              {open.kind && <Field label="종류">{open.kind}</Field>}
+              <Field label="종류">{REASON[reasonOf(open)]?.label ?? (reasonOf(open) || "-")}{open.kind ? <span className="ml-1 text-muted-foreground">({open.kind})</span> : null}</Field>
+              <Field label="금액"><b className="tnum">{open.amount != null ? fmtWon(open.amount) : "-"}</b></Field>
+              <Field label="거래번호"><span className="break-all font-mono text-[12px]">{open.tid ?? "-"}</span></Field>
+              <Field label="엠투넷 회원"><span className="font-mono text-[12px]">{open.membid ?? "-"}</span></Field>
+              {cardOf(open) && <Field label="카드">{cardOf(open)}</Field>}
+              <Field label="처리 횟수"><span className="tnum">{open.attempts ?? "-"}번</span></Field>
               {open.remoteIp && <Field label="보낸 IP"><span className="tnum text-muted-foreground">{open.remoteIp}</span></Field>}
             </Section>
             <Section title="원문">

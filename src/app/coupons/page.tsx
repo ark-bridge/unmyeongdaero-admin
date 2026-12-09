@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, errorText } from "@/hooks/use-api";
 import { fmtDate, fmtDateTime, fmtNum, fmtWon, num } from "@/lib/format";
+import { openDrawer } from "@/lib/drawer-store";
 import { asList, catalogApi, type Coupon, type CouponForm } from "@/services/catalog";
 
 const STATUS: Record<string, { label: string; tone: "success" | "neutral" | "warning" | "danger" }> = {
@@ -83,10 +84,10 @@ export default function CouponsPage() {
 
   return (
     <AdminLayout activeTab="coupons">
-      <PageHeader title="쿠폰" count={all.length} description="쿠폰을 만들고, 회원에게 바로 줄 수 있어요." actions={<Button onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-4 w-4" />쿠폰 만들기</Button>} />
+      <PageHeader title="쿠폰" count={all.length} description="쿠폰을 만들고, 회원에게 바로 줄 수 있어요. 줄을 누르면 누가 받고 썼는지 나와요." actions={<Button onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-4 w-4" />쿠폰 만들기</Button>} />
       <ErrorBox error={error} onRetry={reload} />
       <div className="mb-3"><FilterChips value={filter} onChange={setFilter} options={[{ value: "", label: "전체" }, { value: "ACTIVE", label: "쓰는 중" }, { value: "HIDDEN", label: "멈춤" }, { value: "CLOSED", label: "끝남" }]} /></div>
-      <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} loading={loading} error={error ? "쿠폰을 불러오지 못했어요." : null} empty="쿠폰이 없어요." />
+      <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} onRowClick={(c) => openDrawer("coupon", c.id, { fresh: true })} loading={loading} error={error ? "쿠폰을 불러오지 못했어요." : null} empty="쿠폰이 없어요." />
       <CreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={reload} />
       <IssueDialog coupon={issue} onClose={() => setIssue(null)} onSaved={reload} />
       <ConfirmDialog

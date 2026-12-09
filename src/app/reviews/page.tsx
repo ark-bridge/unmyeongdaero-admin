@@ -64,12 +64,12 @@ export default function ReviewsPage() {
 
   return (
     <AdminLayout activeTab="reviews">
-      <PageHeader title="후기" count={list.total} description="사이트에 보이는 후기를 숨기거나 다시 보이게 해요." />
+      <PageHeader title="후기" count={list.total} description="사이트에 보이는 후기를 숨기거나 다시 보이게 해요. 줄을 누르면 산 주문, 읽은 때, 숨김 기록이 나와요." />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "visible", label: "보임" }, { value: "hidden", label: "숨김" }]} />
         <SearchInput value={slug} onChange={setSlug} placeholder="상품 코드(slug)" className="w-56" />
       </div>
-      <DataTable columns={columns} rows={list.items} rowKey={(r) => reviewId(r)} loading={list.loading} error={list.error} empty="후기가 없어요." page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />
+      <DataTable columns={columns} rows={list.items} rowKey={(r) => reviewId(r)} onRowClick={(r) => openDrawer("review", reviewId(r), { fresh: true })} loading={list.loading} error={list.error} empty="후기가 없어요." page={list.page} totalPages={list.totalPages} total={list.total} onPage={list.setPage} />
       <ConfirmDialog
         open={!!target}
         onClose={() => setTarget(null)}

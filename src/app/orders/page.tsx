@@ -51,7 +51,18 @@ export default function OrdersPage() {
     { key: "no", header: "주문번호", cell: (r) => <span className="font-mono text-[12px]">{r.orderNo}</span> },
     { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{maskName(r.userName)} #{r.userIdx}</LinkText> : "-") },
     { key: "items", header: "상품", cell: (r) => <ProductName slugs={r.items} className="max-w-[220px]" /> },
-    { key: "amount", header: "금액", align: "right", cell: (r) => <span className="tnum font-semibold">{fmtWon(r.payAmount)}</span> },
+    {
+      key: "amount", header: "금액", align: "right", cell: (r) => {
+        const cd = num(r.couponDiscount), bd = num(r.bundleDiscount), ra = num(r.refundAmount);
+        return (
+          <div className="leading-tight">
+            <div className="tnum font-semibold">{fmtWon(r.payAmount)}</div>
+            {(cd > 0 || bd > 0) && <div className="tnum text-[11px] text-muted-foreground"><s>{fmtWon(r.listAmount)}</s>{cd > 0 && <span className="ml-1 text-primary">쿠폰 -{fmtNum(cd)}</span>}{bd > 0 && <span className="ml-1">묶음 -{fmtNum(bd)}</span>}</div>}
+            {ra > 0 && <div className="tnum text-[11px] text-destructive">환불 {fmtWon(ra)}</div>}
+          </div>
+        );
+      },
+    },
     {
       key: "status", header: "상태",
       cell: (r) => {

@@ -32,6 +32,10 @@ export interface M2netEvent {
   error?: string | null;
   lastError?: string | null;
   remoteIp?: string | null;
+  tid?: string | null;
+  amount?: number | null;
+  attempts?: number | null;
+  membid?: string | null;
   receivedAt?: string | null;
   processedAt?: string | null;
   regDate?: string | null;

@@ -7,7 +7,7 @@ import { useAdminList } from "@/hooks/use-admin-list";
 import { openDrawer } from "@/lib/drawer-store";
 import { fmtDateTime, fmtNum, fmtWon, maskName, num, pct } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
-import type { ShareRow, SharerRow } from "@/services/shares";
+import { SHARE_BUTTON, SHARE_KIND, type ShareRow, type SharerRow } from "@/services/shares";
 
 type Tab = "shares" | "sharers";
 type Sort = "recent" | "opens" | "signups" | "revenue";
@@ -27,8 +27,16 @@ export default function SharesPage() {
   const shareCols: Column<ShareRow>[] = [
     { key: "id", header: "공유 링크", cell: (r) => <code className="text-[12px] text-gold">/s/{r.shareId}</code> },
     { key: "slug", header: "상품", cell: (r) => (r.slug ? <ProductName slug={r.slug} /> : r.productName ?? "-") },
+    {
+      key: "kind", header: "무엇을, 어느 단추로", hideBelow: "md", cell: (r) => (
+        <div className="leading-tight">
+          <div className="text-[12.5px]">{SHARE_KIND[String(r.kind)] ?? r.kind ?? "-"}</div>
+          {r.button && <div className="text-[11px] text-muted-foreground">{SHARE_BUTTON[r.button] ?? r.button}</div>}
+        </div>
+      ),
+    },
     { key: "sharer", header: "공유한 사람", cell: (r) => (r.sharer?.userIdx ? <LinkText onClick={() => openDrawer("user", r.sharer!.userIdx, { fresh: true })}>{maskName(r.sharer.name)} #{r.sharer.userIdx}</LinkText> : "-") },
-    { key: "opens", header: "열어 봄", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.opens)}</span> },
+    { key: "opens", header: "열어 봄", align: "right", cell: (r) => <div className="leading-tight"><div className="tnum">{fmtNum(r.opens)}</div>{num(r.selfOpens) > 0 && <div className="tnum text-[11px] text-muted-foreground" title="공유한 사람이 직접 연 것(열어 봄에서 뺌)">본인 {fmtNum(r.selfOpens)}</div>}</div> },
     { key: "openers", header: "연 사람", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.uniqueOpeners)}</span> },
     { key: "signups", header: "가입", align: "right", cell: (r) => <Two a={fmtNum(r.signups)} b={pct(r.signups, r.uniqueOpeners)} /> },
     { key: "payers", header: "결제한 사람", align: "right", cell: (r) => <Two a={fmtNum(r.payers)} b={pct(r.payers, r.uniqueOpeners)} strong /> },

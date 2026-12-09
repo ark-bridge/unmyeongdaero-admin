@@ -3,7 +3,7 @@ import type { Attribution } from "./common";
 import type { M2netEvent } from "./m2net";
 
 export interface OrderRow {
-  orderNo: string; userIdx?: number; userName?: string; items?: string[]; payAmount: number; listAmount?: number; status: string; method?: string;
+  orderNo: string; userIdx?: number; userName?: string; items?: string[]; payAmount: number; listAmount?: number; couponDiscount?: number; bundleDiscount?: number; status: string; method?: string;
   source?: string; campaign?: string; link?: string; shareId?: string; paidAt?: string; refundedAt?: string; regDate?: string;
   /** 결제사(M2NET 등) - 서버가 주면 */
   provider?: string;

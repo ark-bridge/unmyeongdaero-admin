@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useApi, errorText } from "@/hooks/use-api";
 import { fmtDateTime, isSuperAdmin } from "@/lib/format";
 import { asList } from "@/services/catalog";
+import { openDrawer } from "@/lib/drawer-store";
 import { ADMIN_STATUS, ROLE_LABEL, settingsApi, type AdminUser } from "@/services/settings";
 
 /** 응답에서 임시 비밀번호 찾기(문자열 그대로 또는 {tempPassword}/{password}) */
@@ -76,7 +77,7 @@ export default function AdminsPage() {
         </div>
       )}
       <ErrorBox error={error} onRetry={reload} />
-      <DataTable columns={columns} rows={rows} rowKey={(a) => a.adminIdx} loading={loading} error={error ? "관리자 목록을 불러오지 못했어요." : null} empty="관리자가 없어요." />
+      <DataTable columns={columns} rows={rows} rowKey={(a) => a.adminIdx} onRowClick={(a) => openDrawer("admin", a.adminIdx, { fresh: true })} loading={loading} error={error ? "관리자 목록을 불러오지 못했어요." : null} empty="관리자가 없어요." />
 
       <CreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={reload} onTemp={(name, pw) => setTemp({ name, pw })} />
       <EditDialog admin={edit} onClose={() => setEdit(null)} onSaved={reload} />

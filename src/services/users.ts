@@ -20,11 +20,12 @@ export interface UserDetail {
   sajuProfiles?: { name?: string; relation?: string; birth?: string; birthDate?: string; birthTime?: string; gender?: string; calendar?: string; isMine?: boolean | number }[];
   orders?: { orderNo: string; payAmount?: number; amount?: number; status?: string; paidAt?: string; regDate?: string; items?: string[]; slugs?: string; slug?: string }[];
   readings?: { id?: number | string; readingId?: number | string; slug?: string; status?: string; chapterDone?: number; chapterTotal?: number; queuedAt?: string; finishedAt?: string; createdAt?: string; regDate?: string }[];
-  reviews?: { publicId?: string; slug?: string; rating?: number; body?: string; content?: string; hidden?: boolean | number; status?: string; regDate?: string }[];
+  reviews?: { id?: number; publicId?: string; slug?: string; rating?: number; body?: string; content?: string; hidden?: boolean | number; status?: string; regDate?: string }[];
   logins?: { at?: string; loginAt?: string; ip?: string; device?: string; ua?: string; userAgent?: string; type?: string; socialType?: string; success?: boolean | number; failCode?: string }[];
   shares?: { shareId: string; slug?: string; kind?: string; opens?: number; openCount?: number; signups?: number; revenue?: number; createdAt?: string }[];
-  coupons?: { publicId?: string; couponKey?: string; title?: string; status?: string; issueReason?: string; expiresAt?: string; usedAt?: string; regDate?: string }[];
-  adminLogs?: { action?: string; detail?: unknown; at?: string; adminLoginId?: string }[];
+  coupons?: { publicId?: string; couponIdx?: number; couponKey?: string; title?: string; status?: string; issueReason?: string; expiresAt?: string; usedAt?: string; regDate?: string }[];
+  adminLogs?: { action?: string; detail?: unknown; at?: string; adminIdx?: number; adminLoginId?: string; adminName?: string }[];
+  inquiries?: { id: number; category?: string; title?: string; status?: string; relatedOrderNo?: string | null; answeredAt?: string | null; regDate?: string }[];
   anonIds?: string[];
   [k: string]: unknown;
 }
