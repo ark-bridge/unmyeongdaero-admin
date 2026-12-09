@@ -175,7 +175,7 @@ function EditDialog({ admin, onClose, onSaved }: { admin: AdminUser | null; onCl
       setBusy(false);
     }
   };
-  const statuses = Array.from(new Set(["ACTIVE", "LOCKED", "DISABLED", f.status]));
+  const statuses = Array.from(new Set(["ACTIVE", "LOCKED", "DELETED", f.status]));
   return (
     <Dialog open={!!admin} onOpenChange={(o: boolean) => !o && !busy && onClose()}>
       <DialogContent className="sm:max-w-md">

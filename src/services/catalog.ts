@@ -13,20 +13,20 @@ export interface ProductForm { name: string; price: number; status: string; sort
 
 export interface Coupon {
   id: number; couponKey?: string; title?: string; code?: string | null;
-  discountType?: "AMOUNT" | "PERCENT" | string; discountValue?: number; maxDiscount?: number | null; minPrice?: number | null;
+  discountType?: "AMOUNT" | "RATE" | string; discountValue?: number; maxDiscount?: number | null; minPrice?: number | null;
   targetSlugs?: string[] | string | null; validDays?: number | null; validFrom?: string | null; validTo?: string | null;
   issueLimit?: number | null; perUserLimit?: number | null; issuedCount?: number; used?: number; available?: number;
   status?: string; regDate?: string;
 }
 export interface CouponForm {
-  couponKey: string; title: string; discountType: "AMOUNT" | "PERCENT"; discountValue: number;
+  couponKey: string; title: string; discountType: "AMOUNT" | "RATE"; discountValue: number;
   maxDiscount?: number; minPrice?: number; targetSlugs?: string[]; validDays?: number; validFrom?: string; validTo?: string;
   issueLimit?: number; perUserLimit?: number; code?: string;
 }
 
 export interface Review {
   id?: number; reviewIdx?: number; slug?: string; productName?: string; userIdx?: number; userName?: string;
-  rating?: number; content?: string; status?: string; hidden?: boolean | number; regDate?: string;
+  rating?: number; content?: string; body?: string; displayName?: string; orderNo?: string; kind?: string; publicId?: string; status?: string; hidden?: boolean | number; regDate?: string;
 }
 export const reviewId = (r: Review) => r.id ?? r.reviewIdx ?? 0;
 

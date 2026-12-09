@@ -36,5 +36,5 @@ export const settingsApi = {
 
 export const ROLE_LABEL: Record<string, string> = { ROLE_SUPER_ADMIN: "최고관리자", ROLE_ADMIN: "관리자" };
 export const ADMIN_STATUS: Record<string, { label: string; tone: "success" | "danger" | "neutral" }> = {
-  ACTIVE: { label: "사용 중", tone: "success" }, LOCKED: { label: "잠김", tone: "danger" }, DISABLED: { label: "끔", tone: "neutral" }, INACTIVE: { label: "끔", tone: "neutral" },
+  ACTIVE: { label: "사용 중", tone: "success" }, LOCKED: { label: "잠김", tone: "danger" }, DISABLED: { label: "끔", tone: "neutral" }, DELETED: { label: "지움(로그인 못 함)", tone: "neutral" }, INACTIVE: { label: "끔", tone: "neutral" },
 };

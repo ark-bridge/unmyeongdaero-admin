@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
  * 서랍 안에서 다른 것을 누르면 위에 쌓이고(뒤로 단추로 돌아감), 닫으면 다 닫힌다.
  * 예: 주문 서랍에서 회원 누르기 → 회원 서랍, 링크 성과의 결제 목록 → 주문 서랍.
  */
-export type DrawerKind = "user" | "order" | "link" | "share" | "reading";
+export type DrawerKind = "user" | "order" | "link" | "share" | "reading" | "product";
 export interface DrawerItem { kind: DrawerKind; id: string }
 
 let stack: DrawerItem[] = [];

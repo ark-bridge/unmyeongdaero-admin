@@ -47,7 +47,6 @@ export default function UserOverview({ userIdx, attribution, readings, shares }:
   const s = data.summary ?? {};
   const today = todayKST();
   const td = (data.days ?? []).find((d) => d.date === today);
-  const todayPlays = plays.filter((p) => (p.at ?? "").startsWith(today));
   // 이정표는 실제 시각 순으로(가입 전에 결제창을 열어 볼 수도 있다). 마지막 방문은 맨 끝, 아직 없는 것은 그 앞
   const rawPath = data.path ?? [];
   const path = [
@@ -57,6 +56,7 @@ export default function UserOverview({ userIdx, attribution, readings, shares }:
   ];
   // 무료 결과는 가입 전(a:)과 가입 뒤(u:)에 같은 것이 두 번 남을 수 있어 하나만
   const plays = (data.freePlays ?? []).filter((p, i, all) => all.findIndex((q) => q.play === p.play && q.period === p.period && JSON.stringify(q.result) === JSON.stringify(p.result)) === i);
+  const todayPlays = plays.filter((p) => (p.at ?? "").startsWith(today));
   const paidStep = path.find((p) => p.key === "firstPaid");
 
   const tiles = [

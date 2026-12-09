@@ -7,8 +7,9 @@ import OrderDrawer from "@/components/admin/drawers/OrderDrawer";
 import LinkDrawer from "@/components/admin/drawers/LinkDrawer";
 import ShareDrawer from "@/components/admin/drawers/ShareDrawer";
 import ReadingDrawer from "@/components/admin/drawers/ReadingDrawer";
+import ProductDrawer from "@/components/admin/drawers/ProductDrawer";
 
-const KIND_LABEL = { user: "회원", order: "주문", link: "링크", share: "공유 링크", reading: "결과지" } as const;
+const KIND_LABEL = { user: "회원", order: "주문", link: "링크", share: "공유 링크", reading: "결과지", product: "상품" } as const;
 
 /** App 에 한 번만 둔다. 쌓인 서랍 중 맨 위 것을 보여 준다. */
 export default function DrawerHost() {
@@ -28,6 +29,7 @@ export default function DrawerHost() {
         {top?.kind === "link" && <LinkDrawer key={`l${top.id}`} code={top.id} />}
         {top?.kind === "share" && <ShareDrawer key={`s${top.id}`} shareId={top.id} />}
         {top?.kind === "reading" && <ReadingDrawer key={`r${top.id}`} id={top.id} />}
+        {top?.kind === "product" && <ProductDrawer key={`p${top.id}`} slug={top.id} />}
       </SheetContent>
     </Sheet>
   );

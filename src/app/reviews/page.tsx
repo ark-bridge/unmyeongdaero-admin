@@ -47,9 +47,10 @@ export default function ReviewsPage() {
 
   const columns: Column<Review>[] = [
     { key: "slug", header: "상품", cell: (r) => (r.slug ? <ProductName slug={r.slug} /> : r.productName ?? "-") },
-    { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{r.userName ?? `#${r.userIdx}`}</LinkText> : "-") },
+    { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{r.displayName ?? r.userName ?? `#${r.userIdx}`}</LinkText> : "-") },
     { key: "rating", header: "별점", cell: (r) => (r.rating != null ? <span className="inline-flex items-center gap-0.5 tnum"><Star className="h-3.5 w-3.5 fill-current text-warning" />{r.rating}</span> : "-") },
-    { key: "content", header: "내용", cell: (r) => <span className="line-clamp-2 max-w-[460px] whitespace-pre-line">{r.content ?? "-"}</span> },
+    { key: "content", header: "내용", cell: (r) => <span className="line-clamp-2 max-w-[460px] whitespace-pre-line">{r.body ?? r.content ?? "-"}</span> },
+    { key: "order", header: "주문", cell: (r) => (r.orderNo ? <LinkText onClick={() => openDrawer("order", r.orderNo!, { fresh: true })}>{r.orderNo}</LinkText> : "-") },
     { key: "at", header: "때", cell: (r) => fmtDateTime(r.regDate) },
     { key: "status", header: "상태", cell: (r) => (isHidden(r) ? <StatusBadge>숨김</StatusBadge> : <StatusBadge tone="success">보임</StatusBadge>) },
     {
@@ -73,7 +74,7 @@ export default function ReviewsPage() {
         open={!!target}
         onClose={() => setTarget(null)}
         title={target && isHidden(target) ? "이 후기를 다시 보이게 할까요?" : "이 후기를 숨길까요?"}
-        description={target?.content ? <span className="line-clamp-3">{target.content}</span> : undefined}
+        description={target?.body ?? target?.content ? <span className="line-clamp-3">{target?.body ?? target?.content}</span> : undefined}
         confirmText={target && isHidden(target) ? "보이기" : "숨기기"}
         danger={!!target && !isHidden(target)}
         busy={busy}

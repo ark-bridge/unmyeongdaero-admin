@@ -11,14 +11,15 @@ import { fmtDate, fmtDateTime, fmtNum, fmtWon, num } from "@/lib/format";
 import { asList, catalogApi, type Coupon, type CouponForm } from "@/services/catalog";
 
 const STATUS: Record<string, { label: string; tone: "success" | "neutral" | "warning" | "danger" }> = {
-  ACTIVE: { label: "쓰는 중", tone: "success" }, PAUSED: { label: "멈춤", tone: "warning" }, ENDED: { label: "끝남", tone: "neutral" }, EXPIRED: { label: "끝남", tone: "neutral" }, DELETED: { label: "지움", tone: "danger" },
+  ACTIVE: { label: "쓰는 중", tone: "success" }, HIDDEN: { label: "멈춤", tone: "warning" }, CLOSED: { label: "끝남", tone: "neutral" }, EXPIRED: { label: "끝남", tone: "neutral" }, DELETED: { label: "지움", tone: "danger" },
 };
 const st = (s?: string) => String(s ?? "").toUpperCase();
-type Filter = "" | "ACTIVE" | "PAUSED" | "ENDED";
+type Filter = "" | "ACTIVE" | "HIDDEN" | "CLOSED";
 
 const discountText = (c: Coupon) => {
   const v = num(c.discountValue);
-  return c.discountType === "PERCENT" ? `${v}%${c.maxDiscount ? ` (최대 ${fmtWon(c.maxDiscount)})` : ""}` : fmtWon(v);
+  if (c.discountType === "FREE_ITEM") return "상품 무료";
+  return c.discountType === "RATE" ? `${v}%${c.maxDiscount ? ` (최대 ${fmtWon(c.maxDiscount)})` : ""}` : fmtWon(v);
 };
 const slugsText = (s: Coupon["targetSlugs"]) => (Array.isArray(s) ? s.join(", ") : s) || "모든 상품";
 const validText = (c: Coupon) => {
@@ -36,13 +37,13 @@ export default function CouponsPage() {
   const [toggle, setToggle] = useState<Coupon | null>(null);
   const [busy, setBusy] = useState(false);
   const all = asList<Coupon>(data);
-  const rows = useMemo(() => (filter ? all.filter((c) => (filter === "ENDED" ? st(c.status) === "ENDED" || st(c.status) === "EXPIRED" : st(c.status) === filter)) : all), [all, filter]);
+  const rows = useMemo(() => (filter ? all.filter((c) => (filter === "CLOSED" ? st(c.status) === "CLOSED" || st(c.status) === "EXPIRED" : st(c.status) === filter)) : all), [all, filter]);
 
   const doToggle = async () => {
     if (!toggle) return;
     setBusy(true);
     try {
-      const next = st(toggle.status) === "ACTIVE" ? "PAUSED" : "ACTIVE";
+      const next = st(toggle.status) === "ACTIVE" ? "HIDDEN" : "ACTIVE";
       await catalogApi.couponStatus(toggle.id, next);
       toast.success(next === "ACTIVE" ? "다시 켰어요" : "멈췄어요");
       setToggle(null);
@@ -72,7 +73,7 @@ export default function CouponsPage() {
       key: "act", header: "", align: "right", cell: (c) => (
         <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           <Button size="sm" variant="outline" className="h-7" onClick={() => setIssue(c)}><Gift className="mr-1 h-3.5 w-3.5" />회원에게 주기</Button>
-          {(st(c.status) === "ACTIVE" || st(c.status) === "PAUSED") && (
+          {(st(c.status) === "ACTIVE" || st(c.status) === "HIDDEN") && (
             <Button size="sm" variant="ghost" className="h-7" onClick={() => setToggle(c)}>{st(c.status) === "ACTIVE" ? "멈추기" : "다시 켜기"}</Button>
           )}
         </div>
@@ -84,7 +85,7 @@ export default function CouponsPage() {
     <AdminLayout activeTab="coupons">
       <PageHeader title="쿠폰" count={all.length} description="쿠폰을 만들고, 회원에게 바로 줄 수 있어요." actions={<Button onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-4 w-4" />쿠폰 만들기</Button>} />
       <ErrorBox error={error} onRetry={reload} />
-      <div className="mb-3"><FilterChips value={filter} onChange={setFilter} options={[{ value: "", label: "전체" }, { value: "ACTIVE", label: "쓰는 중" }, { value: "PAUSED", label: "멈춤" }, { value: "ENDED", label: "끝남" }]} /></div>
+      <div className="mb-3"><FilterChips value={filter} onChange={setFilter} options={[{ value: "", label: "전체" }, { value: "ACTIVE", label: "쓰는 중" }, { value: "HIDDEN", label: "멈춤" }, { value: "CLOSED", label: "끝남" }]} /></div>
       <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} loading={loading} error={error ? "쿠폰을 불러오지 못했어요." : null} empty="쿠폰이 없어요." />
       <CreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={reload} />
       <IssueDialog coupon={issue} onClose={() => setIssue(null)} onSaved={reload} />
@@ -103,7 +104,7 @@ export default function CouponsPage() {
 }
 
 interface Draft {
-  couponKey: string; title: string; discountType: "AMOUNT" | "PERCENT"; discountValue: string; maxDiscount: string; minPrice: string;
+  couponKey: string; title: string; discountType: "AMOUNT" | "RATE"; discountValue: string; maxDiscount: string; minPrice: string;
   targetSlugs: string; validMode: "days" | "range" | "none"; validDays: string; validFrom: string; validTo: string;
   issueLimit: string; perUserLimit: string; code: string;
 }
@@ -123,7 +124,7 @@ function CreateDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
     try {
       const body: CouponForm = {
         couponKey: f.couponKey, title: f.title.trim(), discountType: f.discountType, discountValue: dv,
-        maxDiscount: f.discountType === "PERCENT" ? n(f.maxDiscount) : undefined,
+        maxDiscount: f.discountType === "RATE" ? n(f.maxDiscount) : undefined,
         minPrice: n(f.minPrice),
         targetSlugs: f.targetSlugs.split(",").map((s) => s.trim()).filter(Boolean),
         validDays: f.validMode === "days" ? n(f.validDays) : undefined,
@@ -158,11 +159,11 @@ function CreateDialog({ open, onClose, onSaved }: { open: boolean; onClose: () =
             <label className={label}>할인 방식</label>
             <select className={`${selectCls} w-full`} value={f.discountType} onChange={(e) => set("discountType", e.target.value as Draft["discountType"])}>
               <option value="AMOUNT">금액(원)</option>
-              <option value="PERCENT">비율(%)</option>
+              <option value="RATE">비율(%)</option>
             </select>
           </div>
-          <div><label className={label}>할인 {f.discountType === "PERCENT" ? "(%)" : "(원)"}</label><Input type="number" min={0} value={f.discountValue} onChange={(e) => set("discountValue", e.target.value)} /></div>
-          {f.discountType === "PERCENT" && <div><label className={label}>최대 할인(원, 선택)</label><Input type="number" min={0} value={f.maxDiscount} onChange={(e) => set("maxDiscount", e.target.value)} /></div>}
+          <div><label className={label}>할인 {f.discountType === "RATE" ? "(%)" : "(원)"}</label><Input type="number" min={0} value={f.discountValue} onChange={(e) => set("discountValue", e.target.value)} /></div>
+          {f.discountType === "RATE" && <div><label className={label}>최대 할인(원, 선택)</label><Input type="number" min={0} value={f.maxDiscount} onChange={(e) => set("maxDiscount", e.target.value)} /></div>}
           <div><label className={label}>최소 결제 금액(원)</label><Input type="number" min={0} value={f.minPrice} onChange={(e) => set("minPrice", e.target.value)} /></div>
           <div className="col-span-2"><label className={label}>쓸 수 있는 상품 (코드를 쉼표로, 비우면 모든 상품)</label><Input value={f.targetSlugs} onChange={(e) => set("targetSlugs", e.target.value)} placeholder="love, oneline" /></div>
           <div className="col-span-2">
