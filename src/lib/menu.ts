@@ -35,10 +35,10 @@ export const GROUPS: NavGroup[] = [
     { key: "dashboard", label: "대시보드", path: "/app/dashboard", icon: LayoutDashboard, desc: "2절: 오늘 숫자, 날짜별 흐름, 많이 팔린 상품, 유입 경로, 전체 퍼널" },
   ] },
   { key: "track", label: "추적", items: [
+    { key: "journey", label: "방문자와 여정", path: "/app/journey", icon: Route, star: true, desc: "온 사람마다: 어디서 와서 무엇을 보고 어디서 나갔나, 가입, 결제" },
     { key: "funnel", label: "단계 퍼널", path: "/app/funnel", icon: Filter, star: true, desc: "3-1절: 방문부터 결제, 결과 열람까지 구분별로" },
     { key: "room-steps", label: "방 안 단계", path: "/app/room-steps", icon: DoorOpen, desc: "3-2절: 방 안에서 어느 단계에서 나가는지" },
     { key: "sources", label: "유입 경로", path: "/app/sources", icon: Waypoints, desc: "3-3절: 어디서 와서 얼마나 결제하는지" },
-    { key: "journey", label: "한 사람 여정", path: "/app/journey", icon: Route, desc: "3-4절: 한 사람이 들어와 결제하기까지" },
     { key: "insights", label: "행동 지표", path: "/app/insights", icon: Activity, desc: "3-5절: 방 값 창에서 결제 누름, 후기 작성률, 검색어, 결제 실패, 대기 이탈" },
   ] },
   { key: "link", label: "링크", items: [

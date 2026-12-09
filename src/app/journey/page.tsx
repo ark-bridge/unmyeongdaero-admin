@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Check, CreditCard, MousePointerClick, Search, User } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, CreditCard, DoorOpen, Eye, LogIn, LogOut, Search, User, X } from "lucide-react";
+import VisitorList from "@/components/admin/VisitorList";
+import { eventText, type Tone } from "@/lib/event-text";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { LinkText, MiniTable } from "@/components/admin/drawer-host";
 import { EmptyBox, ErrorBox, FilterChips, PageHeader, Panel, StatusBadge, useDebounced } from "@/components/admin/kit";
@@ -76,7 +78,9 @@ export default function JourneyPage() {
     setQ("");
   };
 
-  const events = useMemo(() => [...(data?.events ?? [])].sort((a, b) => (a.at < b.at ? 1 : -1)), [data]);
+  const [newest, setNewest] = useState(false);
+  /** 상품 칸이 화면에 보였다는 기록(place_impression)은 수백 개라 시간 기록에서 뺀다 */
+  const events = useMemo(() => [...(data?.events ?? [])].filter((e) => e.name !== "place_impression").sort((a, b) => ((a.at < b.at) === newest ? 1 : -1)), [data, newest]);
   const filtered = events.filter((e) => kind === "all" || (kind === "step" && stepsOf(e).some((x) => x !== "visit")) || (kind === "page" && e.name === "page_view") || (kind === "money" && /pay|paid|checkout|order|refund|coupon/.test(e.name)));
   const reached = new Set(events.flatMap(stepsOf));
   if (data?.orders?.some((o) => o.status === "PAID" || o.status === "PARTIAL_REFUNDED")) reached.add("paid");
@@ -85,9 +89,10 @@ export default function JourneyPage() {
 
   return (
     <AdminLayout activeTab="journey">
-      <PageHeader title="한 사람 여정" description="한 사람이 어디서 들어와 무엇을 보고, 결제까지 어디서 멈췄는지 시간순으로 봐요." />
+      <PageHeader title={has ? "한 사람 여정" : "방문자"} description={has ? "이 사람이 어디서 들어와 무엇을 보고, 어디서 멈췄는지 시간순으로 봐요." : "온 사람마다 한 장씩: 어디서 왔고, 무엇을 보고, 방에서 어디까지 가서, 마지막에 무엇을 하다 나갔는지 보여요. 누르면 시간순 기록이 나와요."}
+        actions={has ? <Button variant="outline" size="sm" onClick={() => setTarget({})}><ArrowLeft className="mr-1 h-4 w-4" />방문자 목록</Button> : undefined} />
 
-      <div className="relative mb-4 flex max-w-2xl gap-2">
+      {has && <div className="relative mb-4 flex max-w-2xl gap-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} placeholder="회원번호, 이름, 방문자 번호(anon id)" className="h-10 bg-card pl-9" />
@@ -103,13 +108,9 @@ export default function JourneyPage() {
           )}
         </div>
         <Button className="h-10" onClick={go}>보기</Button>
-      </div>
+      </div>}
 
-      {!has && (
-        <div className="rounded-xl border border-dashed bg-card px-6 py-14 text-center text-[13.5px] text-muted-foreground">
-          회원번호나 이름으로 찾거나, 방문자 번호를 넣어 주세요.<br />회원 서랍의 "여정 보기"로도 들어올 수 있어요.
-        </div>
-      )}
+      {!has && <VisitorList onOpen={(v) => setTarget(v.uid ? { userIdx: String(v.uid) } : { anonId: v.aid })} />}
 
       <ErrorBox error={error} onRetry={reload} />
       {has && !data && !error && <EmptyBox loading={loading} />}
@@ -149,11 +150,11 @@ export default function JourneyPage() {
           </section>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <Panel className="xl:col-span-3" title="시간순 기록" sub="최근 순" right={<FilterChips value={kind} onChange={setKind} options={[{ value: "all", label: "전체" }, { value: "step", label: "단계" }, { value: "page", label: "화면" }, { value: "money", label: "결제" }]} />}>
+            <Panel className="xl:col-span-3" title="시간순 기록" sub={<button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => setNewest(!newest)}>{newest ? "최근부터 (눌러서 처음부터)" : "처음부터 (눌러서 최근부터)"}</button>} right={<FilterChips value={kind} onChange={setKind} options={[{ value: "all", label: "전체" }, { value: "step", label: "단계" }, { value: "page", label: "화면" }, { value: "money", label: "결제" }]} />}>
               {filtered.length === 0 ? <EmptyBox>기록이 없어요.</EmptyBox> : <Timeline events={filtered} />}
             </Panel>
             <div className="space-y-4 xl:col-span-2">
-              <Panel title="들어온 길"><AttrBlock first={data.attribution?.first} last={data.attribution?.last} /></Panel>
+              <Panel title="들어온 길"><AttrBlock stack first={data.attribution?.first} last={data.attribution?.last} /></Panel>
               <Panel title="주문">
                 <MiniTable rows={data.orders} empty="주문이 없어요." onRow={(o) => openDrawer("order", o.orderNo, { fresh: true })} cols={[
                   { h: "주문", c: (o) => <LinkText onClick={() => openDrawer("order", o.orderNo, { fresh: true })}>{o.orderNo}</LinkText> },
@@ -177,32 +178,45 @@ export default function JourneyPage() {
   );
 }
 
+/** 바로 이어서 같은 문장이 나오면 한 줄로(“N번”) */
+function collapse(list: JourneyEvent[]) {
+  const out: { e: JourneyEvent; n: number; key: string }[] = [];
+  for (const e of list) {
+    const t = eventText(e.name, e.screen, e.target, e.props);
+    const key = `${e.at?.slice(0, 10)}|${t.text}|${t.sub ?? ""}`;
+    const prev = out[out.length - 1];
+    if (prev && prev.key === key) prev.n += 1;
+    else out.push({ e, n: 1, key });
+  }
+  return out;
+}
+
 function Timeline({ events }: { events: JourneyEvent[] }) {
   let lastDay = "";
+  const TONE: Record<Tone, string> = {
+    money: "bg-success text-white", step: "bg-primary text-primary-foreground", login: "bg-info/80 text-white", leave: "bg-destructive/80 text-white", bad: "bg-destructive text-white", plain: "bg-muted text-muted-foreground",
+  };
+  const ICON: Record<Tone, ReactNode> = {
+    money: <CreditCard className="h-3 w-3" />, step: <DoorOpen className="h-3 w-3" />, login: <LogIn className="h-3 w-3" />, leave: <LogOut className="h-3 w-3" />, bad: <X className="h-3 w-3" />, plain: <Eye className="h-3 w-3" />,
+  };
   return (
-    <ol className="relative space-y-0.5">
-      {events.slice(0, 500).map((e, i) => {
+    <ol className="relative">
+      {collapse(events.slice(0, 500)).map(({ e, n }, i) => {
         const day = e.at?.slice(0, 10) ?? "";
         const showDay = day !== lastDay;
         lastDay = day;
-        const isStep = stepsOf(e).some((x) => x !== "visit");
-        const money = /pay|paid|order|refund/.test(e.name);
-        const props = e.props && typeof e.props === "object" ? Object.entries(e.props).filter(([, v]) => v != null && v !== "" && typeof v !== "object").slice(0, 4) : [];
+        const t = eventText(e.name, e.screen, e.target, e.props);
+        const strong = t.tone !== "plain";
         return (
           <li key={i}>
-            {showDay && <div className="sticky top-0 z-[1] -mx-1 mb-1 mt-2 bg-card px-1 py-1 text-[12px] font-semibold text-muted-foreground first:mt-0">{day}</div>}
-            <div className="grid grid-cols-[44px_18px_1fr] items-start gap-2 py-1 text-[13px]">
-              <span className="tnum text-[12px] text-muted-foreground">{e.at?.slice(11, 16)}</span>
-              <span className={cn("mt-0.5 flex h-4 w-4 items-center justify-center rounded-full", money ? "bg-success/15 text-success" : isStep ? "bg-primary/15 text-gold" : "bg-muted text-muted-foreground")}>
-                {money ? <CreditCard className="h-2.5 w-2.5" /> : <MousePointerClick className="h-2.5 w-2.5" />}
-              </span>
-              <div className="min-w-0">
-                <span className={cn(isStep || money ? "font-semibold" : "")}>{EVENT_LABEL[e.name] ?? e.name}</span>
-                {e.screen && <span className="ml-1.5 text-muted-foreground">{e.screen}</span>}
-                {e.props && typeof e.props === "object" && (e.props as Record<string, unknown>).step != null && <span className="ml-1.5 text-gold">{String((e.props as Record<string, unknown>).step)}</span>}
-                {e.target && <span className="ml-1.5 text-muted-foreground">{e.target}</span>}
-                {props.length > 0 && <div className="truncate text-[11.5px] text-muted-foreground">{props.map(([k, v]) => `${k}=${String(v)}`).join(", ")}</div>}
-                {typeof e.props === "string" && e.props && <div className="truncate text-[11.5px] text-muted-foreground">{e.props}</div>}
+            {showDay && <div className="sticky top-0 z-[1] -mx-1 mb-1 mt-3 bg-card px-1 py-1 text-[12.5px] font-bold first:mt-0">{day}</div>}
+            <div className="grid grid-cols-[46px_22px_1fr] items-start gap-2 py-1.5">
+              <span className="tnum pt-0.5 text-[12px] text-muted-foreground">{e.at?.slice(11, 16)}</span>
+              <span className={cn("mt-0.5 flex h-5 w-5 items-center justify-center rounded-full", TONE[t.tone])}>{ICON[t.tone]}</span>
+              <div className="min-w-0 text-[13.5px] leading-snug">
+                <span className={strong ? "font-semibold" : "text-muted-foreground"}>{t.text}</span>
+                {n > 1 && <span className="ml-1.5 rounded bg-muted px-1 text-[11px] font-semibold text-muted-foreground">{n}번</span>}
+                {t.sub && <span className="ml-1.5 text-[12px] text-muted-foreground">{t.sub}</span>}
               </div>
             </div>
           </li>

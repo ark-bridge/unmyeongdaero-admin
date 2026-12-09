@@ -100,7 +100,7 @@ export function StepCell({ value, prev, worst }: { value: number; prev?: number 
 }
 
 /** 유입 기록 - first / last 나란히 */
-export function AttrBlock({ first, last }: { first?: Attribution | null; last?: Attribution | null }) {
+export function AttrBlock({ first, last, stack }: { first?: Attribution | null; last?: Attribution | null; stack?: boolean }) {
   useProductNames();
   const one = (title: string, a?: Attribution | null) => {
     // extra(lk, ref_share 등), clickIds 같은 안쪽 묶음은 한 겹 풀어서 보여 준다
@@ -112,7 +112,7 @@ export function AttrBlock({ first, last }: { first?: Attribution | null; last?: 
     // 사람이 먼저 볼 것부터: 유입처, 매체, 캠페인, 소재, 이전 사이트, 첫 화면 … 방문자 번호와 첫 주소는 맨 뒤
     const ORDER = ["source", "utm_source", "utmSource", "medium", "utm_medium", "utmMedium", "campaign", "utm_campaign", "utmCampaign", "content", "utm_content", "utmContent", "lk", "link", "refShare", "ref_share", "share", "referrer", "landing", "landingPath", "place_from", "place_section", "place_slug", "place_category", "place_pos", "device", "at", "touchedAt"];
     const rank = (k: string) => { const i = ORDER.indexOf(k); return i < 0 ? 50 : i; };
-    const entries = flat.filter(([, v]) => v != null && v !== "" && typeof v !== "object").sort((a, b) => rank(a[0]) - rank(b[0]));
+    const entries = flat.filter(([k, v]) => v != null && v !== "" && typeof v !== "object" && !["touchType", "regDate", "anonId", "landingUrl"].includes(k)).sort((a, b) => rank(a[0]) - rank(b[0]));
     return (
       <div className="min-w-0 rounded-lg border bg-card px-3.5 py-2.5">
         <div className="mb-1.5 text-[12px] font-semibold text-foreground">{title}</div>
@@ -139,7 +139,7 @@ export function AttrBlock({ first, last }: { first?: Attribution | null; last?: 
     );
   };
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div className={stack ? "grid grid-cols-1 gap-2" : "grid grid-cols-1 gap-2 sm:grid-cols-2"}>
       {one("처음 들어온 길", first)}
       {one("마지막으로 들어온 길", last)}
     </div>
