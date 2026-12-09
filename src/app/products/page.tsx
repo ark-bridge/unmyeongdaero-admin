@@ -25,12 +25,16 @@ const DELIVERY: Record<string, string> = { REPORT: "결과지", CLIENT: "화면�
 export default function ProductsPage() {
   const { data, loading, error, reload } = useApi<unknown>("/products");
   const [q, setQ] = useState("");
+  // 기본은 파는 것만. 숨긴 상품(사이트에서 뺀 것)은 [숨긴 상품도 보기] 를 켜야 보인다
+  const [showHidden, setShowHidden] = useState(false);
   const [edit, setEdit] = useState<Product | null>(null);
   const rows = useMemo(() => {
-    const all = asList<Product>(data).slice().sort((a, b) => num(a.sort) - num(b.sort));
+    const all = asList<Product>(data).slice().sort((a, b) => num(a.sort) - num(b.sort))
+      .filter((p) => showHidden || String(p.status).toLowerCase() !== "hidden");
     const k = q.trim().toLowerCase();
     return k ? all.filter((p) => `${p.slug} ${p.name ?? ""}`.toLowerCase().includes(k)) : all;
-  }, [data, q]);
+  }, [data, q, showHidden]);
+  const hiddenCount = asList<Product>(data).filter((p) => String(p.status).toLowerCase() === "hidden").length;
 
   const tot = rows.reduce((t, x) => ({ o: t.o + num(x.orders30), r: t.r + num(x.revenue30) }), { o: 0, r: 0 });
 
@@ -41,14 +45,22 @@ export default function ProductsPage() {
         <Info className="h-4 w-4 shrink-0" />정가, 배지, 새것 표시는 여기서 못 바꿔요. 앱의 products.live.json 에서 바꿔요.
       </div>
       <ErrorBox error={error} onRetry={reload} />
-      <div className="mb-3"><SearchInput value={q} onChange={setQ} placeholder="이름, 코드로 찾기" className="w-64" /></div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <SearchInput value={q} onChange={setQ} placeholder="이름, 코드로 찾기" className="w-64" />
+        {hiddenCount > 0 && (
+          <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-card px-2.5 text-[12.5px] text-muted-foreground">
+            <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="accent-[var(--primary)]" />
+            숨긴 상품도 보기 ({fmtNum(hiddenCount)}개)
+          </label>
+        )}
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
         <span>최근 30일 주문 <b className="tnum text-foreground">{fmtNum(tot.o)}건</b></span>
         <span>최근 30일 매출 <b className="tnum text-foreground">{fmtWon(tot.r)}</b></span>
       </div>
       {loading && !data ? <div className="rounded-xl border bg-card py-16 text-center text-[13px] text-muted-foreground">불러오는 중…</div>
         : rows.length === 0 ? <div className="rounded-xl border bg-card py-16 text-center text-[13px] text-muted-foreground">상품이 없어요.</div> : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {rows.map((p) => {
             const s = statusOf(p.status);
             const opts = (Array.isArray(p.options) ? p.options : []) as { id?: string; label?: string; price?: number }[];
