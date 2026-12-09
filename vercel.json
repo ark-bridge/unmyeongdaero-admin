@@ -1,6 +1,7 @@
 {
   "outputDirectory": "build",
   "rewrites": [
+    { "source": "/api/admin/:path*", "destination": "http://134.185.108.164:8188/client/v1/api/admin/:path*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
