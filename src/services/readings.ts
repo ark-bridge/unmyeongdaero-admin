@@ -5,10 +5,18 @@ export interface ReadingRow {
   status: string; createdAt?: string; queuedAt?: string; startedAt?: string; doneAt?: string; finishedAt?: string; elapsedSec?: number; seconds?: number;
   error?: string; errorMessage?: string; lastError?: string; tries?: number; attempts?: number; chapterDone?: number; chapterTotal?: number; model?: string; workerId?: string;
 }
+/** reading_chapters.content - 풀이 워커가 쓴 장 본문 */
+export interface ChapterContent {
+  title?: string; headline?: string; closing?: string; uncertain?: string[];
+  sections?: { heading?: string; itemKey?: string; action?: string; paragraphs?: ({ text?: string } | string)[] }[];
+  tables?: { id?: string; title?: string; columns?: string[]; rows?: unknown[][]; items?: { v?: string; id?: string }[] }[];
+  meta?: { model?: string; narrator?: string; tier?: string; [k: string]: unknown };
+  [k: string]: unknown;
+}
 export interface ReadingDetail {
   reading?: ReadingRow & Record<string, unknown>;
   chapters?: { no?: number; seq?: number; key?: string; title?: string; status?: string; chars?: number; length?: number; error?: string; doneAt?: string; elapsedSec?: number;
-    isFree?: boolean | number; attempts?: number; latencyMs?: number; stopReason?: string; validatorErrors?: unknown; generatedAt?: string }[];
+    isFree?: boolean | number; tier?: string | null; content?: ChapterContent | null; attempts?: number; latencyMs?: number; stopReason?: string; validatorErrors?: unknown; generatedAt?: string }[];
   [k: string]: unknown;
 }
 
