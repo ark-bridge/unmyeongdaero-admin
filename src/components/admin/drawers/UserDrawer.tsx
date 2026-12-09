@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Ban, Route, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
-import { ConfirmDialog, DrawerTabs, EmptyBox, ErrorBox, Field, MiniStats, StatusBadge } from "@/components/admin/kit";
+import { ConfirmDialog, DrawerTabs, EmptyBox, ErrorBox, Field, MiniStats, StatusBadge, ProductName } from "@/components/admin/kit";
 import { AttrBlock } from "@/components/admin/track-kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,13 +13,14 @@ import { navigate } from "@/lib/nav";
 import { ORDER_STATUS, SOCIAL, USER_STATUS } from "@/services/common";
 import { READING_STATUS } from "@/services/readings";
 import { usersApi, type UserDetail } from "@/services/users";
+import UserOverview from "./UserOverview";
 
-type Tab = "info" | "orders" | "readings" | "reviews" | "logins" | "shares" | "coupons" | "admin";
+type Tab = "overview" | "info" | "orders" | "readings" | "reviews" | "logins" | "shares" | "coupons" | "admin";
 
 /** 회원 서랍 - GET /users/{idx} */
 export default function UserDrawer({ userIdx }: { userIdx: number }) {
   const { data, loading, error, reload } = useApi<UserDetail>(`/users/${userIdx}`);
-  const [tab, setTab] = useState<Tab>("info");
+  const [tab, setTab] = useState<Tab>("overview");
   const [act, setAct] = useState<"block" | "unblock" | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,13 +69,14 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
       {!data && !error && <EmptyBox loading={loading} />}
       {data && (
         <>
-          <MiniStats items={[
+          {tab !== "overview" && <MiniStats items={[
             { label: "결제", value: `${fmtNum(orders.filter((o) => o.status === "PAID" || o.status === "PARTIAL_REFUNDED").length)}건`, sub: fmtWon(paidSum) },
             { label: "결과지", value: `${fmtNum(data.readings?.length ?? 0)}개` },
             { label: "공유", value: `${fmtNum(data.shares?.length ?? 0)}번`, sub: data.shares?.length ? `결제 ${fmtWon(data.shares.reduce((a, s) => a + num(s.revenue), 0))}` : undefined },
-          ]} />
+          ]} />}
           <DrawerTabs value={tab} onChange={setTab} tabs={[
-            { key: "info", label: "기본" },
+            { key: "overview", label: "한눈에" },
+            { key: "info", label: "프로필" },
             { key: "orders", label: "주문", count: orders.length },
             { key: "readings", label: "결과지", count: data.readings?.length },
             { key: "reviews", label: "후기", count: data.reviews?.length },
@@ -83,6 +85,10 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
             { key: "coupons", label: "쿠폰", count: data.coupons?.length },
             { key: "admin", label: "관리 기록", count: data.adminLogs?.length },
           ]} />
+
+          {tab === "overview" && (
+            <UserOverview userIdx={userIdx} attribution={data.attribution} readings={data.readings?.length ?? 0} shares={data.shares?.length ?? 0} />
+          )}
 
           {tab === "info" && (
             <>
@@ -129,7 +135,7 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           {tab === "orders" && (
             <MiniTable rows={orders} empty="주문이 없어요." onRow={(o) => openDrawer("order", o.orderNo)} cols={[
               { h: "주문번호", c: (o) => <LinkText onClick={() => openDrawer("order", o.orderNo)}>{o.orderNo}</LinkText> },
-              { h: "상품", c: (o) => (o.items ?? (o.slugs ? o.slugs.split(",") : [o.slug])).filter(Boolean).join(", ") || "-" },
+              { h: "상품", c: (o) => <ProductName slugs={o.items ?? (o.slugs ? o.slugs.split(",") : [o.slug])} /> },
               { h: "상태", c: (o) => { const s = ORDER_STATUS[String(o.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : o.status ?? "-"; } },
               { h: "금액", right: true, c: (o) => fmtWon(o.payAmount ?? o.amount) },
               { h: "때", c: (o) => fmtDateTime(o.paidAt ?? o.regDate) },
@@ -139,7 +145,7 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           {tab === "readings" && (
             <MiniTable rows={data.readings} empty="결과지가 없어요." onRow={(r) => openDrawer("reading", String(r.id ?? r.readingId))} cols={[
               { h: "번호", c: (r) => String(r.id ?? r.readingId ?? "-") },
-              { h: "상품", c: (r) => r.slug ?? "-" },
+              { h: "상품", c: (r) => <ProductName slug={r.slug} /> },
               { h: "상태", c: (r) => { const s = READING_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
               { h: "장", c: (r) => (r.chapterTotal != null ? `${r.chapterDone ?? 0}/${r.chapterTotal}` : "-") },
               { h: "줄 선 때", c: (r) => fmtDateTime(r.queuedAt ?? r.createdAt ?? r.regDate) },
@@ -148,7 +154,7 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
 
           {tab === "reviews" && (
             <MiniTable rows={data.reviews} empty="후기가 없어요." cols={[
-              { h: "상품", c: (r) => r.slug ?? "-" },
+              { h: "상품", c: (r) => <ProductName slug={r.slug} /> },
               { h: "별점", c: (r) => (r.rating != null ? `${r.rating}점` : "-") },
               { h: "내용", c: (r) => <span className="line-clamp-2">{r.body ?? r.content ?? "-"}</span> },
               { h: "보임", c: (r) => (truthy(r.hidden) ? <StatusBadge>숨김</StatusBadge> : <StatusBadge tone="success">보임</StatusBadge>) },
@@ -187,7 +193,7 @@ export default function UserDrawer({ userIdx }: { userIdx: number }) {
           {tab === "shares" && (
             <MiniTable rows={data.shares} empty="공유한 적이 없어요." onRow={(s) => openDrawer("share", s.shareId)} cols={[
               { h: "공유", c: (s) => <LinkText onClick={() => openDrawer("share", s.shareId)}>{s.shareId}</LinkText> },
-              { h: "상품", c: (s) => s.slug ?? "-" },
+              { h: "상품", c: (s) => <ProductName slug={s.slug} /> },
               { h: "열어 봄", right: true, c: (s) => fmtNum(s.opens ?? s.openCount) },
               { h: "가입", right: true, c: (s) => fmtNum(s.signups) },
               { h: "결제", right: true, c: (s) => fmtWon(s.revenue) },

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pause, Pencil, Play } from "lucide-react";
 import { toast } from "sonner";
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
-import { CopyButton, EmptyBox, ErrorBox, MiniStats, StatusBadge } from "@/components/admin/kit";
+import { CopyButton, EmptyBox, ErrorBox, MiniStats, StatusBadge, ProductName } from "@/components/admin/kit";
 import { BarTrend } from "@/components/admin/charts";
 import { FunnelBars, PeriodBar } from "@/components/admin/track-kit";
 import LinkFormDialog from "@/components/admin/LinkFormDialog";
@@ -115,7 +115,7 @@ export default function LinkDrawer({ code }: { code: string }) {
           <MiniTable rows={stats.data.orders} empty="아직 결제가 없어요." onRow={(o) => openDrawer("order", o.orderNo)} cols={[
             { h: "주문", c: (o) => <LinkText onClick={() => openDrawer("order", o.orderNo)}>{o.orderNo}</LinkText> },
             { h: "회원", c: (o) => (o.userIdx ? <LinkText onClick={() => openDrawer("user", o.userIdx!)}>{o.userName ?? `#${o.userIdx}`}</LinkText> : "-") },
-            { h: "상품", c: (o) => o.slug ?? "-" },
+            { h: "상품", c: (o) => <ProductName slug={o.slug} /> },
             { h: "금액", right: true, c: (o) => fmtWon(o.amount) },
             { h: "때", c: (o) => fmtDateTime(o.paidAt) },
           ]} />

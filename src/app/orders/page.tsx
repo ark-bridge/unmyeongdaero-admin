@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { LinkText } from "@/components/admin/drawer-host";
-import { DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
+import { DataTable, FilterChips, PageHeader, ProductName, SearchInput, StatTile, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
+import { ProductSelect } from "@/components/admin/ProductSelect";
+import { attrValue, sourceName } from "@/lib/labels";
 import { PeriodBar } from "@/components/admin/track-kit";
 import { M2netModeBanner, useM2netStatus } from "@/components/admin/m2net-kit";
-import { Input } from "@/components/ui/input";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { DRAWER_CHANGED, openDrawer } from "@/lib/drawer-store";
 import { fmtDateTime, fmtNum, fmtWon, maskName, num, truthy } from "@/lib/format";
@@ -49,7 +50,7 @@ export default function OrdersPage() {
   const cols: Column<OrderRow>[] = [
     { key: "no", header: "주문번호", cell: (r) => <span className="font-mono text-[12px]">{r.orderNo}</span> },
     { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{maskName(r.userName)} #{r.userIdx}</LinkText> : "-") },
-    { key: "items", header: "상품", cell: (r) => <span className="line-clamp-1 max-w-[200px]">{(r.items ?? []).join(", ") || "-"}</span> },
+    { key: "items", header: "상품", cell: (r) => <ProductName slugs={r.items} className="max-w-[220px]" /> },
     { key: "amount", header: "금액", align: "right", cell: (r) => <span className="tnum font-semibold">{fmtWon(r.payAmount)}</span> },
     {
       key: "status", header: "상태",
@@ -68,7 +69,7 @@ export default function OrdersPage() {
       key: "src", header: "들어온 길", hideBelow: "md",
       cell: (r) => (
         <div className="text-[12.5px] leading-tight">
-          <div>{groupName(r.source)}{r.campaign ? <span className="text-muted-foreground">, {r.campaign}</span> : null}</div>
+          <div>{r.source ? sourceName(r.source) : groupName(r.source)}{r.campaign ? <span className="text-muted-foreground">, {attrValue("campaign", r.campaign)}</span> : null}</div>
           {r.link && <LinkText onClick={() => openDrawer("link", r.link!, { fresh: true })}><span className="text-[11.5px]">링크 {r.link}</span></LinkText>}
           {r.shareId && <LinkText onClick={() => openDrawer("share", r.shareId!, { fresh: true })}><span className="ml-1 text-[11.5px]">공유 {r.shareId}</span></LinkText>}
         </div>
@@ -97,7 +98,7 @@ export default function OrdersPage() {
             <option value="">결제 방법 전체</option>
             {PAY_METHOD_FILTER.map((k) => <option key={k} value={k}>{k === "PG" ? "엠투넷(실제 결제)" : PAY_METHOD[k]}</option>)}
           </select>
-          <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="상품 코드" className="h-9 w-32 bg-card" />
+          <ProductSelect value={slug} onChange={setSlug} />
           <SearchInput value={q} onChange={setQ} placeholder="주문번호, 회원" className="w-56" />
         </div>
       </div>

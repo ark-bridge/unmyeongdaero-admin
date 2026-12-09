@@ -4,6 +4,7 @@ import { navigate, logout } from "@/lib/nav";
 import { GROUPS, type AdminTab, type NavLeaf } from "@/lib/menu";
 import { cn } from "@/components/ui/utils";
 import MyPasswordDialog from "@/components/admin/MyPasswordDialog";
+import { useProductNames } from "@/lib/labels";
 
 export type { AdminTab };
 
@@ -25,6 +26,7 @@ export default function AdminLayout({ children, activeTab, title, actions, flush
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  useProductNames(); // 상품 이름표를 먼저 받아 두고, 오면 화면을 다시 그린다
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1"); } catch { /* 기본 펼침 */ }
   }, []);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { LinkText } from "@/components/admin/drawer-host";
-import { DataTable, DrawerTabs, FilterChips, PageHeader, StatTile, type Column } from "@/components/admin/kit";
+import { DataTable, DrawerTabs, FilterChips, PageHeader, StatTile, type Column, ProductName } from "@/components/admin/kit";
 import { PeriodBar } from "@/components/admin/track-kit";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { openDrawer } from "@/lib/drawer-store";
@@ -26,7 +26,7 @@ export default function SharesPage() {
 
   const shareCols: Column<ShareRow>[] = [
     { key: "id", header: "공유 링크", cell: (r) => <code className="text-[12px] text-gold">/s/{r.shareId}</code> },
-    { key: "slug", header: "상품", cell: (r) => r.productName ?? r.slug ?? "-" },
+    { key: "slug", header: "상품", cell: (r) => (r.slug ? <ProductName slug={r.slug} /> : r.productName ?? "-") },
     { key: "sharer", header: "공유한 사람", cell: (r) => (r.sharer?.userIdx ? <LinkText onClick={() => openDrawer("user", r.sharer!.userIdx, { fresh: true })}>{maskName(r.sharer.name)} #{r.sharer.userIdx}</LinkText> : "-") },
     { key: "opens", header: "열어 봄", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.opens)}</span> },
     { key: "openers", header: "연 사람", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.uniqueOpeners)}</span> },

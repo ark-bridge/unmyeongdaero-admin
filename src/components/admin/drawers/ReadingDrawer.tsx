@@ -2,7 +2,8 @@ import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
-import { EmptyBox, ErrorBox, Field, StatusBadge } from "@/components/admin/kit";
+import { EmptyBox, ErrorBox, Field, StatusBadge, ProductName } from "@/components/admin/kit";
+import { productName } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { useApi, errorText } from "@/hooks/use-api";
 import { notifyChanged, openDrawer } from "@/lib/drawer-store";
@@ -34,7 +35,7 @@ export default function ReadingDrawer({ id }: { id: string }) {
   return (
     <DrawerFrame
       title={<span className="flex items-center gap-2">결과지 {id}{st && <StatusBadge tone={st.tone}>{st.label}</StatusBadge>}</span>}
-      description={r ? `${r.productName ?? r.slug ?? "-"}, 줄 선 때 ${fmtDateTime(r.queuedAt ?? r.createdAt)}` : undefined}
+      description={r ? `${r.slug ? productName(r.slug) : r.productName ?? "-"}, 줄 선 때 ${fmtDateTime(r.queuedAt ?? r.createdAt)}` : undefined}
       footer={failed ? <Button size="sm" disabled={busy} onClick={retry}><RotateCcw className="mr-1 h-4 w-4" />다시 시도</Button> : undefined}
     >
       <ErrorBox error={error} onRetry={reload} />

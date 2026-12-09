@@ -1,3 +1,4 @@
+import { anyLabel } from "@/lib/labels";
 import type { Attribution } from "./common";
 
 /** 3-1 단계 퍼널 */
@@ -76,5 +77,5 @@ export const groupName = (g?: string | null, label?: string | null) => {
   if (g == null || g === "" || g === "null" || g === "(direct)") return "직접 방문";
   if (g === "(none)") return "없음";
   if (g === "(unknown)") return "모름";
-  return g;
+  return anyLabel(g);
 };

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Loader2, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, useDebounced, type Column } from "@/components/admin/kit";
+import { ProductSelect } from "@/components/admin/ProductSelect";
+import { DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, useDebounced, type Column, ProductName } from "@/components/admin/kit";
 import { PeriodBar } from "@/components/admin/track-kit";
 import { LinkText } from "@/components/admin/drawer-host";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,8 @@ const rid = (r: ReadingRow) => r.id ?? r.readingId ?? "";
 /** 8절 풀이 결과지 - 생성 상태, 걸린 시간, 실패 다시 시도 */
 export default function ReadingsPage() {
   const [p] = usePeriod();
-  const [status, setStatus] = useState<St>("");
+  // 대시보드 "지금 볼 일" 에서 ?status=FAILED 로 들어온다
+  const [status, setStatus] = useState<St>(() => (new URLSearchParams(window.location.search).get("status") ?? "") as St);
   const [slug, setSlug] = useState("");
   const dslug = useDebounced(slug.trim());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export default function ReadingsPage() {
   const columns: Column<ReadingRow>[] = [
     { key: "id", header: "번호", width: 90, cell: (r) => <span className="tnum">{String(rid(r))}</span> },
     { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!)}>{r.userName ?? `#${r.userIdx}`}</LinkText> : "-") },
-    { key: "slug", header: "상품", cell: (r) => r.productName ?? r.slug ?? "-" },
+    { key: "slug", header: "상품", cell: (r) => (r.slug ? <ProductName slug={r.slug} /> : r.productName ?? "-") },
     { key: "status", header: "상태", cell: (r) => { const s = READING_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone} dot>{s.label}</StatusBadge> : r.status ?? "-"; } },
     { key: "sec", header: "걸린 시간", align: "right", cell: (r) => (r.elapsedSec ?? r.seconds) != null ? fmtDuration(r.elapsedSec ?? r.seconds) : "-" },
     { key: "err", header: "오류", hideBelow: "lg", cell: (r) => <span className="line-clamp-1 max-w-[240px] text-[12px] text-destructive" title={r.lastError ?? r.error ?? r.errorMessage}>{r.lastError ?? r.error ?? r.errorMessage ?? ""}</span> },
@@ -93,7 +95,7 @@ export default function ReadingsPage() {
       )}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterChips value={status} onChange={setStatus} options={OPTIONS} />
-        <SearchInput value={slug} onChange={setSlug} placeholder="상품 코드(slug)" className="w-56" />
+        <ProductSelect value={slug} onChange={setSlug} />
       </div>
       <DataTable
         columns={columns}

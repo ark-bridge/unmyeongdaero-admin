@@ -18,7 +18,7 @@
   --secondary: #e9eefa;
   --secondary-foreground: #1b1f2a;
   --muted: #f0f2f6;
-  --muted-foreground: #646b7a;
+  --muted-foreground: #575e6c; /* 12/09 글씨 잘 보이게 조금 진하게 */
   --accent: #eaf0fc;
   --accent-foreground: #1b1f2a;
   --destructive: #d93b41;

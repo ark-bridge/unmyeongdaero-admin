@@ -103,7 +103,7 @@ export default function FunnelPage() {
           <span className="w-14 text-[12.5px] font-semibold text-muted-foreground">좁히기</span>
           <select className={selectCls} value={draft.slug} onChange={(e) => { const n = { ...draft, slug: e.target.value }; setDraft(n); setF(n); }}>
             <option value="">상품 전체</option>
-            {productOptions.map((o) => <option key={o.slug} value={o.slug}>{o.name ? `${o.name} (${o.slug})` : o.slug}</option>)}
+            {productOptions.map((o) => <option key={o.slug} value={o.slug}>{o.name ?? o.slug}</option>)}
             {draft.slug && !productOptions.some((o) => o.slug === draft.slug) && <option value={draft.slug}>{draft.slug}</option>}
           </select>
           <Input className="h-9 w-32 bg-card" placeholder="유입처" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} onKeyDown={(e) => e.key === "Enter" && applyFilters()} />

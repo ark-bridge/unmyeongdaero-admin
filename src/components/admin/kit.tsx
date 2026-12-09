@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { productName, useProductNames } from "@/lib/labels";
 
 /* ───────── 페이지 헤더 ───────── */
 export function PageHeader({ title, count, description, actions, children }: { title: ReactNode; count?: number | null; description?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
@@ -453,5 +454,20 @@ export function MiniStats({ items }: { items: { label: string; value: ReactNode;
         </div>
       ))}
     </div>
+  );
+}
+
+/* ───────── 상품 이름 칸 ───────── */
+/** slug 를 한글 이름으로(굵게) + 아래 작게 코드. small 이면 코드를 숨긴다. 여러 개면 쉼표로 */
+export function ProductName({ slug, slugs, code = false, className }: { slug?: string | null; slugs?: (string | null | undefined)[] | null; code?: boolean; className?: string }) {
+  useProductNames();
+  const list = (slugs ?? [slug]).filter((s): s is string => !!s);
+  if (!list.length) return <span className="text-muted-foreground">-</span>;
+  if (list.length > 1) return <span className={cn("line-clamp-2", className)} title={list.join(", ")}>{list.map(productName).join(", ")}</span>;
+  return (
+    <span className={cn("inline-flex min-w-0 flex-col leading-tight", className)}>
+      <span className="font-medium text-foreground">{productName(list[0])}</span>
+      {code && productName(list[0]) !== list[0] && <span className="font-mono text-[11px] text-muted-foreground">{list[0]}</span>}
+    </span>
   );
 }

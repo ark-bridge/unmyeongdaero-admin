@@ -1,5 +1,6 @@
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
-import { EmptyBox, ErrorBox, MiniStats } from "@/components/admin/kit";
+import { EmptyBox, ErrorBox, MiniStats, ProductName } from "@/components/admin/kit";
+import { productName } from "@/lib/labels";
 import { useApi } from "@/hooks/use-api";
 import { openDrawer } from "@/lib/drawer-store";
 import { fmtDateTime, fmtNum, fmtWon, num, pct } from "@/lib/format";
@@ -23,7 +24,7 @@ export default function ShareDrawer({ shareId }: { shareId: string }) {
   return (
     <DrawerFrame
       title={`공유 링크 ${shareId}`}
-      description={<>{s?.slug ? `${s.slug}, ` : ""}{fmtDateTime(s?.createdAt)}{sharer && <> 공유한 사람 <LinkText onClick={() => openDrawer("user", sharer.userIdx)}>{sharer.name ?? `#${sharer.userIdx}`}</LinkText></>}</>}
+      description={<>{s?.slug ? `${productName(s.slug)}, ` : ""}{fmtDateTime(s?.createdAt)}{sharer && <> 공유한 사람 <LinkText onClick={() => openDrawer("user", sharer.userIdx)}>{sharer.name ?? `#${sharer.userIdx}`}</LinkText></>}</>}
     >
       <div className="mb-4 flex items-center gap-2 rounded-lg border bg-card p-3">
         <code className="min-w-0 flex-1 break-all text-[13px] text-gold">{url}</code>
@@ -44,7 +45,7 @@ export default function ShareDrawer({ shareId }: { shareId: string }) {
           <MiniTable rows={orders} empty="아직 결제가 없어요." onRow={(o) => openDrawer("order", o.orderNo)} cols={[
             { h: "주문", c: (o) => <LinkText onClick={() => openDrawer("order", o.orderNo)}>{o.orderNo}</LinkText> },
             { h: "회원", c: (o) => (o.userIdx ? <LinkText onClick={() => openDrawer("user", o.userIdx!)}>{o.userName ?? `#${o.userIdx}`}</LinkText> : "-") },
-            { h: "상품", c: (o) => o.slug ?? "-" },
+            { h: "상품", c: (o) => <ProductName slug={o.slug} /> },
             { h: "금액", right: true, c: (o) => fmtWon(o.amount ?? o.payAmount) },
             { h: "때", c: (o) => fmtDateTime(o.paidAt) },
           ]} />

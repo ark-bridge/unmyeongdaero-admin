@@ -15,6 +15,7 @@ import { periodLabel, usePeriod } from "@/lib/period";
 import { ATTR_LABEL, type Attribution } from "@/services/common";
 import { STEP_LABEL } from "@/services/track";
 import { openDrawer } from "@/lib/drawer-store";
+import { EXTRA_ATTR_LABEL, attrValue, useProductNames } from "@/lib/labels";
 
 export interface StepCount { key: string; label?: string; count: number }
 
@@ -100,6 +101,7 @@ export function StepCell({ value, prev, worst }: { value: number; prev?: number 
 
 /** 유입 기록 - first / last 나란히 */
 export function AttrBlock({ first, last }: { first?: Attribution | null; last?: Attribution | null }) {
+  useProductNames();
   const one = (title: string, a?: Attribution | null) => {
     // extra(lk, ref_share 등), clickIds 같은 안쪽 묶음은 한 겹 풀어서 보여 준다
     const flat: [string, unknown][] = [];
@@ -107,22 +109,26 @@ export function AttrBlock({ first, last }: { first?: Attribution | null; last?: 
       if (v && typeof v === "object" && !Array.isArray(v)) for (const [k2, v2] of Object.entries(v as Record<string, unknown>)) flat.push([k2, v2]);
       else flat.push([k, v]);
     }
-    const entries = flat.filter(([, v]) => v != null && v !== "" && typeof v !== "object");
+    // 사람이 먼저 볼 것부터: 유입처, 매체, 캠페인, 소재, 이전 사이트, 첫 화면 … 방문자 번호와 첫 주소는 맨 뒤
+    const ORDER = ["source", "utm_source", "utmSource", "medium", "utm_medium", "utmMedium", "campaign", "utm_campaign", "utmCampaign", "content", "utm_content", "utmContent", "lk", "link", "refShare", "ref_share", "share", "referrer", "landing", "landingPath", "place_from", "place_section", "place_slug", "place_category", "place_pos", "device", "at", "touchedAt"];
+    const rank = (k: string) => { const i = ORDER.indexOf(k); return i < 0 ? 50 : i; };
+    const entries = flat.filter(([, v]) => v != null && v !== "" && typeof v !== "object").sort((a, b) => rank(a[0]) - rank(b[0]));
     return (
-      <div className="min-w-0 rounded-lg border bg-card px-3 py-2">
-        <div className="mb-1 text-[11.5px] font-semibold text-muted-foreground">{title}</div>
-        {entries.length === 0 ? <div className="text-[12.5px] text-muted-foreground">기록 없음 (바로 들어옴)</div> : (
-          <dl className="space-y-0.5 text-[12.5px]">
+      <div className="min-w-0 rounded-lg border bg-card px-3.5 py-2.5">
+        <div className="mb-1.5 text-[12px] font-semibold text-foreground">{title}</div>
+        {entries.length === 0 ? <div className="text-[13px] text-muted-foreground">기록 없음 (바로 들어옴)</div> : (
+          <dl className="space-y-1 text-[13px]">
             {entries.map(([k, v]) => {
               const isLink = k === "lk" || k === "link";
               const isShare = k === "refShare" || k === "ref_share" || k === "share";
               return (
-                <div key={k} className="grid grid-cols-[72px_1fr] gap-2">
-                  <dt className="text-muted-foreground">{ATTR_LABEL[k] ?? k}</dt>
+                <div key={k} className="grid grid-cols-[96px_1fr] gap-2">
+                  <dt className="text-muted-foreground">{ATTR_LABEL[k] ?? EXTRA_ATTR_LABEL[k] ?? k}</dt>
                   <dd className="min-w-0 break-all">
                     {isLink ? <button type="button" className="text-gold hover:underline" onClick={() => openDrawer("link", String(v))}>{String(v)}</button>
                       : isShare ? <button type="button" className="text-gold hover:underline" onClick={() => openDrawer("share", String(v))}>{String(v)}</button>
-                      : String(v)}
+                      : k === "anonId" || k === "landingUrl" ? <span className="text-[12px] text-muted-foreground">{String(v)}</span>
+                      : <span title={String(v)}>{attrValue(k, v)}</span>}
                   </dd>
                 </div>
               );

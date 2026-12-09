@@ -1,5 +1,12 @@
 import type { ReactElement } from "react";
-import { CreditCard, Eye, ShoppingBag, UserPlus, Wallet } from "lucide-react";
+import { AlertTriangle, ChevronRight, CreditCard, Eye, FileWarning, MessageSquare, ShoppingBag, UserPlus, Wallet } from "lucide-react";
+import { ProductName, StatusBadge } from "@/components/admin/kit";
+import { openDrawer } from "@/lib/drawer-store";
+import { fmtAgo, maskName } from "@/lib/format";
+import { productName } from "@/lib/labels";
+import { ORDER_STATUS, PAY_METHOD } from "@/services/common";
+import type { OrderRow } from "@/services/orders";
+import { cn } from "@/components/ui/utils";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Delta, ErrorBox, PageHeader, Panel, StatTile } from "@/components/admin/kit";
 import { BarTrend, HBarList, SERIES } from "@/components/admin/charts";
@@ -26,6 +33,17 @@ export default function DashboardPage() {
   const { data, loading, error, reload } = useApi<Dashboard>(dashboardApi.path(p.from, p.to, p.test));
   const daily = data?.daily ?? [];
   const sum = (k: "visitors" | "signups" | "orders" | "revenue") => daily.reduce((a, d) => a + num(d[k]), 0);
+  // 지금 볼 일 - 기간과 상관없이 지금 상태
+  const readings = useApi<{ summary?: Record<string, number> }>("/readings?page=1&size=1");
+  const inq = useApi<{ waiting?: number }>("/inquiries/summary");
+  const recent = useApi<{ items?: OrderRow[] }>("/orders?page=1&size=8");
+  const rs = readings.data?.summary ?? {};
+  const todo = [
+    { n: num(inq.data?.waiting), label: "답을 기다리는 문의", icon: <MessageSquare className="h-4.5 w-4.5" />, go: "/app/inquiries", tone: "warning" },
+    { n: num(rs.FAILED), label: "만들다 실패한 결과지", icon: <FileWarning className="h-4.5 w-4.5" />, go: "/app/readings?status=FAILED", tone: "danger" },
+    { n: num(rs.PARTIAL), label: "일부만 된 결과지", icon: <AlertTriangle className="h-4.5 w-4.5" />, go: "/app/readings?status=PARTIAL", tone: "warning" },
+    { n: num(rs.QUEUED) + num(rs.GENERATING), label: "만드는 중인 결과지", icon: <FileWarning className="h-4.5 w-4.5" />, go: "/app/readings", tone: "info" },
+  ];
 
   return (
     <AdminLayout activeTab="dashboard">
@@ -35,6 +53,29 @@ export default function DashboardPage() {
         actions={<PeriodBar onReload={reload} loading={loading} />}
       />
       <ErrorBox error={error} onRetry={reload} />
+
+      <section className="mb-6">
+        <h2 className="mb-2.5 text-[15px] font-bold">지금 볼 일 <span className="text-[12.5px] font-normal text-muted-foreground">기간과 상관없이 지금 상태</span></h2>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {todo.map((t) => {
+            const on = t.n > 0;
+            return (
+              <button key={t.label} type="button" onClick={() => navigate(t.go)}
+                className={cn("group flex items-center gap-3 rounded-xl border bg-card px-4 py-3.5 text-left transition hover:border-primary/40 hover:shadow-sm",
+                  on && t.tone === "danger" && "border-destructive/40 bg-destructive/[0.04]",
+                  on && t.tone === "warning" && "border-amber-400/50 bg-amber-50")}>
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg",
+                  !on ? "bg-muted text-muted-foreground" : t.tone === "danger" ? "bg-destructive/10 text-destructive" : t.tone === "warning" ? "bg-amber-100 text-amber-700" : "bg-primary/10 text-primary")}>{t.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] text-muted-foreground">{t.label}</span>
+                  <span className={cn("tnum text-[20px] font-bold leading-tight", !on && "text-muted-foreground")}>{readings.data || inq.data ? `${fmtNum(t.n)}건` : "–"}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-0.5" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="mb-6">
         <h2 className="mb-2.5 text-[15px] font-bold">오늘 <span className="text-[12.5px] font-normal text-muted-foreground">어제와 비교</span></h2>
@@ -88,8 +129,33 @@ export default function DashboardPage() {
           <FunnelBars steps={data?.funnel ?? []} revenue={data ? sum("revenue") : undefined} />
         </Panel>
         <div className="space-y-4 xl:col-span-2">
+          <Panel title="최근 결제" right={<button type="button" className="text-[12.5px] text-gold hover:underline" onClick={() => navigate("/app/orders")}>전체 보기</button>}>
+            {(recent.data?.items ?? []).length === 0
+              ? <p className="py-6 text-center text-[13px] text-muted-foreground">{recent.loading ? "불러오는 중…" : "결제가 없어요."}</p>
+              : (
+                <ul className="-mx-1 divide-y">
+                  {(recent.data?.items ?? []).map((o) => {
+                    const s = ORDER_STATUS[String(o.status)];
+                    return (
+                      <li key={o.orderNo}>
+                        <button type="button" onClick={() => openDrawer("order", o.orderNo, { fresh: true })} className="flex w-full items-center gap-3 rounded-md px-1 py-2 text-left hover:bg-muted/50">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-medium"><ProductName slugs={o.items} /></span>
+                            <span className="block text-[12px] text-muted-foreground">{maskName(o.userName)} #{o.userIdx}, {PAY_METHOD[String(o.method)] ?? o.method ?? "-"}, {fmtAgo(o.paidAt ?? o.regDate)}</span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="tnum block text-[13.5px] font-bold">{fmtWon(o.payAmount)}</span>
+                            {s && s.label !== "결제 완료" && <StatusBadge tone={s.tone}>{s.label}</StatusBadge>}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+          </Panel>
           <Panel title="많이 팔린 상품">
-            <HBarList rows={data?.topProducts ?? []} label={(r) => r.name || r.slug} value={(r) => num(r.revenue)} fmt={fmtWon} sub={(r) => `${fmtNum(r.orders)}건`}
+            <HBarList rows={data?.topProducts ?? []} label={(r) => productName(r.slug) !== r.slug ? productName(r.slug) : r.name || r.slug} value={(r) => num(r.revenue)} fmt={fmtWon} sub={(r) => `${fmtNum(r.orders)}건`}
               onClick={(r) => navigate(`/app/funnel?by=slug&slug=${encodeURIComponent(r.slug)}`)} empty={loading ? "불러오는 중…" : "이 기간에 팔린 상품이 없어요."} />
           </Panel>
           <Panel title="들어온 길" right={<button type="button" className="text-[12.5px] text-gold hover:underline" onClick={() => navigate("/app/sources")}>자세히</button>}>

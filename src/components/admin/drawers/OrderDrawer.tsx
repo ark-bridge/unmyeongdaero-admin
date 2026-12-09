@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
-import { ConfirmDialog, CopyButton, EmptyBox, ErrorBox, Field, StatusBadge } from "@/components/admin/kit";
+import { ConfirmDialog, CopyButton, EmptyBox, ErrorBox, Field, StatusBadge, ProductName } from "@/components/admin/kit";
 import { AttrBlock } from "@/components/admin/track-kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -196,7 +196,6 @@ export default function OrderDrawer({ orderNo }: { orderNo: string }) {
                 {i.sub && <div className="text-[11px] text-muted-foreground">{i.sub}</div>}
               </div>
             ) },
-            { h: "코드", c: (i) => <span className="text-muted-foreground">{i.slug ?? "-"}</span> },
             { h: "결과", c: (i) => (i.readCompleteAt ? <StatusBadge tone="success">끝까지 읽음</StatusBadge> : i.firstOpenedAt ? <StatusBadge tone="info">열어 봄</StatusBadge> : i.deliveryStatus ? <span className="text-[12px] text-muted-foreground">{i.deliveryStatus}</span> : "-") },
             { h: "금액", right: true, c: (i) => itemPrice(i) != null ? fmtWon(itemPrice(i)) : "-" },
           ]} />
@@ -217,7 +216,7 @@ export default function OrderDrawer({ orderNo }: { orderNo: string }) {
           <SubTitle>결과지</SubTitle>
           <MiniTable rows={readingRows} empty="결과지가 아직 없어요." onRow={(r) => openDrawer("reading", String(r.id))} cols={[
             { h: "번호", c: (r) => String(r.id ?? "-") },
-            { h: "상품", c: (r) => r.slug ?? "-" },
+            { h: "상품", c: (r) => <ProductName slug={r.slug} /> },
             { h: "상태", c: (r) => { const s = READING_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
             { h: "장", right: true, c: (r) => (r.chapterTotal != null ? `${num(r.chapterDone)}/${r.chapterTotal}` : "-") },
           ]} />

@@ -60,7 +60,8 @@ export default defineConfig({
     proxy: {
       // 프론트 /api/admin/** → saju-admin-api(로컬 8287) /client/v1/api/admin/**
       "/api/admin": {
-        target: "http://localhost:8287",
+        // ADMIN_API=http://서버:포트 로 띄우면 운영 API 에 붙여 화면을 볼 수 있다
+        target: process.env.ADMIN_API ?? "http://localhost:8287",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/admin/, "/client/v1/api/admin"),
         // 브라우저가 붙인 Origin(localhost:3002)을 떼어 같은 출처 요청처럼 보낸다(API 의 CORS 거절 방지)

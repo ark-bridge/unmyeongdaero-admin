@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, Star } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { ConfirmDialog, DataTable, FilterChips, PageHeader, SearchInput, StatusBadge, useDebounced, type Column } from "@/components/admin/kit";
+import { ConfirmDialog, DataTable, FilterChips, PageHeader, SearchInput, StatusBadge, useDebounced, type Column, ProductName } from "@/components/admin/kit";
 import { LinkText } from "@/components/admin/drawer-host";
 import { Button } from "@/components/ui/button";
 import { useAdminList } from "@/hooks/use-admin-list";
@@ -46,7 +46,7 @@ export default function ReviewsPage() {
   };
 
   const columns: Column<Review>[] = [
-    { key: "slug", header: "상품", cell: (r) => r.productName ?? r.slug ?? "-" },
+    { key: "slug", header: "상품", cell: (r) => (r.slug ? <ProductName slug={r.slug} /> : r.productName ?? "-") },
     { key: "user", header: "회원", cell: (r) => (r.userIdx ? <LinkText onClick={() => openDrawer("user", r.userIdx!, { fresh: true })}>{r.userName ?? `#${r.userIdx}`}</LinkText> : "-") },
     { key: "rating", header: "별점", cell: (r) => (r.rating != null ? <span className="inline-flex items-center gap-0.5 tnum"><Star className="h-3.5 w-3.5 fill-current text-warning" />{r.rating}</span> : "-") },
     { key: "content", header: "내용", cell: (r) => <span className="line-clamp-2 max-w-[460px] whitespace-pre-line">{r.content ?? "-"}</span> },

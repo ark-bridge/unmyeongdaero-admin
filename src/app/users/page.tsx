@@ -9,6 +9,7 @@ import { fmtAgo, fmtDateTime, fmtNum, fmtWon, maskName } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
 import { SOCIAL, USER_STATUS } from "@/services/common";
 import { groupName } from "@/services/track";
+import { anyLabel } from "@/lib/labels";
 import type { UserRow } from "@/services/users";
 
 type Status = "" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN";
@@ -37,7 +38,7 @@ export default function UsersPage() {
     { key: "name", header: "이름", cell: (r) => <span className="font-medium">{maskName(r.name ?? r.nickname)}</span> },
     { key: "social", header: "가입 방법", cell: (r) => SOCIAL[String(r.socialType)] ?? r.socialType ?? "-" },
     { key: "status", header: "상태", cell: (r) => { const s = USER_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
-    { key: "source", header: "처음 들어온 길", cell: (r) => <span className="text-[12.5px]">{groupName(r.firstSource)}{r.firstCampaign ? <span className="text-muted-foreground">, {r.firstCampaign}</span> : null}</span> },
+    { key: "source", header: "처음 들어온 길", cell: (r) => <span className="text-[12.5px]">{groupName(r.firstSource)}{r.firstCampaign ? <span className="text-muted-foreground">, {anyLabel(r.firstCampaign)}</span> : null}</span> },
     { key: "orders", header: "결제", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.orders)}건</span> },
     { key: "paid", header: "결제 금액", align: "right", cell: (r) => <span className="tnum font-semibold">{fmtWon(r.paid)}</span> },
     { key: "reg", header: "가입한 때", hideBelow: "md", cell: (r) => <span className="text-muted-foreground">{fmtDateTime(r.regDate)}</span> },

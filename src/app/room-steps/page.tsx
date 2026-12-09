@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { EmptyBox, ErrorBox, FilterChips, PageHeader, Panel, selectCls } from "@/components/admin/kit";
 import { FunnelBars, PeriodBar, StepCell, worstDrop } from "@/components/admin/track-kit";
-import { Input } from "@/components/ui/input";
+import { productName, stepName, useProductNames } from "@/lib/labels";
 import { cn } from "@/components/ui/utils";
 import { useApi } from "@/hooks/use-api";
 import { fmtNum, num, pct, qs } from "@/lib/format";
@@ -34,18 +34,21 @@ export default function RoomStepsPage() {
 
   // 방 목록: 서버가 slug 없이 부르면 기간 안에 방 단계 기록이 있는 방(rooms)을 준다. 이름은 상품 목록에서 붙인다.
   const roomList = useApi<{ rooms?: { slug: string; visitors?: number }[] }>(`/track/room-steps${qs({ from: p.from, to: p.to, includeTest: p.test })}`);
-  const products = useApi<unknown>("/products");
-  const rooms = useMemo(() => {
-    const d = products.data as { items?: { slug: string; name?: string; title?: string }[] } | { slug: string; name?: string; title?: string }[] | null;
-    const names = new Map((Array.isArray(d) ? d : d?.items ?? []).filter((x) => x && x.slug).map((x) => [x.slug, x.name ?? x.title]));
-    const fromTrack = (roomList.data?.rooms ?? []).map((r) => ({ slug: r.slug, name: names.get(r.slug), visitors: r.visitors }));
-    if (fromTrack.length) return fromTrack;
-    return [...names.entries()].map(([slug, name]) => ({ slug, name, visitors: undefined as number | undefined }));
-  }, [products.data, roomList.data]);
+  const names = useProductNames();
+  // 기간 안에 기록이 있는 방만, 사람 많은 순. 이름은 상품 이름표에서
+  const rooms = useMemo(() => (roomList.data?.rooms ?? [])
+    .map((r) => ({ slug: r.slug, name: productName(r.slug), visitors: r.visitors }))
+    .sort((a, b) => num(b.visitors) - num(a.visitors)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [roomList.data, names]);
+  // 방 목록이 온 뒤에 가장 많이 들어온 방을 고른다(목록이 오기 전에 아무 방이나 고르지 않게)
   useEffect(() => { if (!slug && rooms.length) { setSlug(rooms[0].slug); setTyped(rooms[0].slug); } }, [rooms, slug]);
 
   const { data, loading, error, reload } = useApi<RoomStepsResp>(slug ? `/track/room-steps${qs({ slug, from: p.from, to: p.to, includeTest: p.test, by })}` : null);
-  const steps = data?.steps ?? [];
+  // 서버 순서는 방마다 뒤섞여 있어(다시 찾아옴, 뒤로 등) 닿은 사람 많은 순으로 세운다 - 어디까지 갔는지가 한눈에
+  const steps = useMemo(() => [...(data?.steps ?? [])]
+    .map((s, i) => ({ ...s, label: !s.label || s.label === s.step ? stepName(s.step) : s.label, i }))
+    .sort((a, b) => num(b.reached) - num(a.reached) || a.i - b.i), [data]);
   const first = num(steps[0]?.reached);
   const reached = steps.map((s) => num(s.reached));
   const worst = worstDrop(reached);
@@ -62,9 +65,9 @@ export default function RoomStepsPage() {
         <span className="text-[12.5px] font-semibold text-muted-foreground">방</span>
         <select className={selectCls} value={rooms.some((r) => r.slug === slug) ? slug : ""} onChange={(e) => { setSlug(e.target.value); setTyped(e.target.value); }}>
           <option value="">{rooms.length ? "방 고르기" : "이 기간에 방 기록이 없어요"}</option>
-          {rooms.map((r) => <option key={r.slug} value={r.slug}>{r.name ? `${r.name} (${r.slug})` : r.slug}{r.visitors != null ? `, ${r.visitors}명` : ""}</option>)}
+          {rooms.map((r) => <option key={r.slug} value={r.slug}>{r.name}{r.visitors != null ? `, ${r.visitors}명` : ""}</option>)}
         </select>
-        <Input className="h-9 w-44 bg-card" placeholder="또는 코드 직접 입력" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Enter" && setSlug(typed.trim())} />
+
         <span className="ml-3 text-[12.5px] font-semibold text-muted-foreground">나눠 보기</span>
         <FilterChips value={by} onChange={setBy} options={BY} />
       </div>
@@ -74,7 +77,7 @@ export default function RoomStepsPage() {
 
       {slug && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-          <Panel className="xl:col-span-3" title={rooms.find((r) => r.slug === slug)?.name ?? slug} sub={periodLabel(p)}
+          <Panel className="xl:col-span-3" title={productName(slug)} sub={periodLabel(p)}
             right={<button type="button" className="text-[12.5px] text-gold hover:underline" onClick={() => navigate(`/app/funnel?by=source&slug=${encodeURIComponent(slug)}`)}>이 방의 결제 퍼널</button>}>
             {data ? <FunnelBars steps={steps.map((s) => ({ key: s.step, label: s.label, count: num(s.reached) }))} /> : <EmptyBox loading={loading}>{error ? "불러오지 못했어요." : undefined}</EmptyBox>}
           </Panel>
@@ -92,7 +95,7 @@ export default function RoomStepsPage() {
                 <tbody className="divide-y">
                   {steps.map((s, i) => (
                     <tr key={s.step} className={cn(i === worst && "bg-destructive/[0.06]")}>
-                      <td className="py-1.5 pr-2"><span className="mr-1.5 text-[11px] text-muted-foreground tnum">{i + 1}</span>{s.label || s.step}</td>
+                      <td className="py-1.5 pr-2" title={s.step}><span className="mr-1.5 text-[11px] text-muted-foreground tnum">{i + 1}</span>{s.label}</td>
                       <td className="py-1.5 text-right tnum font-semibold">{fmtNum(s.reached)}</td>
                       <td className="py-1.5 text-right tnum text-muted-foreground">{i === 0 ? "100%" : pct(s.reached, first)}</td>
                       <td className={cn("py-1.5 text-right tnum", i === worst ? "font-semibold text-destructive" : "")}>
@@ -117,8 +120,8 @@ export default function RoomStepsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {[...data.rows].sort((a, b) => num(b.reached[0]) - num(a.reached[0])).map((r) => {
-                        const c = r.reached.map(num);
+                      {[...data.rows].sort((a, b) => num(b.reached[steps[0]?.i ?? 0]) - num(a.reached[steps[0]?.i ?? 0])).map((r) => {
+                        const c = steps.map((s) => num(r.reached[s.i]));
                         const w = worstDrop(c);
                         return (
                           <tr key={r.group ?? "null"}>
