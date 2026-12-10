@@ -5,6 +5,7 @@ import { GROUPS, type AdminTab, type NavLeaf } from "@/lib/menu";
 import { cn } from "@/components/ui/utils";
 import MyPasswordDialog from "@/components/admin/MyPasswordDialog";
 import { useProductNames } from "@/lib/labels";
+import { adminFetch, type AdminPage } from "@/utils/api";
 
 export type { AdminTab };
 
@@ -21,12 +22,37 @@ interface Props {
   flush?: boolean;
 }
 
-/** 사이드바 + 상단 바. 본보기 관리자 레이아웃 그대로, 배지만 뺐다. */
+/**
+ * 메뉴 옆 점: 새로 볼 것이 있을 때만. 답을 기다리는 1:1 문의, 처리에 실패한 엠투넷 결제 알림.
+ * 1분마다 다시 본다(창이 안 보일 때는 쉰다). 못 받아 와도 점만 안 뜬다.
+ */
+function useMenuNews(): Partial<Record<AdminTab, number>> {
+  const [news, setNews] = useState<Partial<Record<AdminTab, number>>>({});
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      const [inq, m2] = await Promise.all([
+        adminFetch<{ waiting?: number }>("/inquiries/summary").catch(() => null),
+        adminFetch<AdminPage<unknown>>("/m2net/events?status=ERROR&size=1").catch(() => null),
+      ]);
+      if (!alive) return;
+      setNews({ inquiries: Number(inq?.waiting) || 0, "m2net-events": Number(m2?.total) || 0 });
+    };
+    load();
+    const t = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  return news;
+}
+
+/** 사이드바 + 상단 바. 본보기 관리자 레이아웃 그대로. */
 export default function AdminLayout({ children, activeTab, title, actions, flush }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   useProductNames(); // 상품 이름표를 먼저 받아 두고, 오면 화면을 다시 그린다
+  const news = useMenuNews();
   useEffect(() => {
     try { setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1"); } catch { /* 기본 펼침 */ }
   }, []);
@@ -67,14 +93,16 @@ export default function AdminLayout({ children, activeTab, title, actions, flush
               {g.items.map((it) => {
                 const on = it.key === activeTab;
                 const Icon = it.icon;
+                const n = news[it.key] ?? 0;
+                const tip = n > 0 ? `${it.label}: 새로 볼 것 ${n}건` : undefined;
                 return (
                   <li key={it.key}>
                     <button
                       type="button"
                       onClick={() => go(it)}
-                      title={collapsed ? it.label : undefined}
+                      title={tip ?? (collapsed ? it.label : undefined)}
                       className={cn(
-                        "group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                        "group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
                         on
                           ? "bg-sidebar-accent text-sidebar-accent-foreground"
                           : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
@@ -83,7 +111,8 @@ export default function AdminLayout({ children, activeTab, title, actions, flush
                     >
                       <Icon className={cn("h-4 w-4 shrink-0", on ? "text-gold" : "text-muted-foreground group-hover:text-sidebar-accent-foreground")} />
                       {!collapsed && <span className="truncate">{it.label}</span>}
-                      {!collapsed && it.star && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" title="가장 많이 보는 화면" />}
+                      {n > 0 && !collapsed && <span className="ml-auto h-2 w-2 rounded-full bg-red-500" />}
+                      {n > 0 && collapsed && <span className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-red-500" />}
                     </button>
                   </li>
                 );
