@@ -1,4 +1,4 @@
-import { adminFetch } from "@/utils/api";
+import { adminFetch, adminUpload, adminUrl } from "@/utils/api";
 
 export const SITE = "https://www.unmyeongdaero.co.kr";
 export const goUrl = (code: string) => `${SITE}/go/${code}`;
@@ -9,7 +9,15 @@ export interface CampaignLink {
   status: "ACTIVE" | "PAUSED" | string;
   clicks: number; visitors: number; signups: number; payers: number; orders: number; revenue: number;
   regDate?: string; createdBy?: string;
+  /** 광고 소재, 노출 화면 캡처 파일 이름(서버 디스크) - 주소는 mediaUrl */
+  creativeFile?: string | null; shotFile?: string | null;
 }
+
+export type MediaKind = "creative" | "shot";
+/** 파일 이름을 꼬리에 붙여 바꾸면 새로 받게 */
+export const mediaUrl = (code: string, kind: MediaKind, file?: string | null) =>
+  file ? `${adminUrl(`/links/${encodeURIComponent(code)}/media/${kind}`)}?v=${encodeURIComponent(file)}` : null;
+export const isVideo = (file?: string | null) => !!file && /\.mp4$/i.test(file);
 
 export interface LinkForm {
   name: string; channel: string; targetPath: string;
@@ -57,4 +65,9 @@ export const linksApi = {
   update: (code: string, f: Partial<LinkForm>) => adminFetch<CampaignLink>(`/links/${encodeURIComponent(code)}`, { method: "PUT", body: f }),
   pause: (code: string) => adminFetch(`/links/${encodeURIComponent(code)}/pause`, { method: "POST" }),
   resume: (code: string) => adminFetch(`/links/${encodeURIComponent(code)}/resume`, { method: "POST" }),
+  uploadMedia: (code: string, kind: MediaKind, file: File) => {
+    const f = new FormData();
+    f.append("file", file);
+    return adminUpload<CampaignLink>(`/links/${encodeURIComponent(code)}/media/${kind}`, f);
+  },
 };

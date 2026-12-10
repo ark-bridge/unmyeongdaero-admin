@@ -6,6 +6,8 @@ import { CopyButton, EmptyBox, ErrorBox, MiniStats, StatusBadge, ProductName } f
 import { BarTrend } from "@/components/admin/charts";
 import { FunnelBars, PeriodBar } from "@/components/admin/track-kit";
 import LinkFormDialog from "@/components/admin/LinkFormDialog";
+import { Lightbox, MediaUpload, MediaView } from "@/components/admin/LinkMedia";
+import type { MediaKind } from "@/services/links";
 import { Button } from "@/components/ui/button";
 import { useApi, errorText } from "@/hooks/use-api";
 import { notifyChanged, openDrawer } from "@/lib/drawer-store";
@@ -20,6 +22,7 @@ export default function LinkDrawer({ code }: { code: string }) {
   const stats = useApi<LinkStats>(`/links/${encodeURIComponent(code)}/stats${qs({ from: p.from, to: p.to, includeTest: p.test })}`);
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [box, setBox] = useState<MediaKind | null>(null);
 
   const link = useMemo(() => {
     const fromStats = stats.data?.link;
@@ -74,6 +77,21 @@ export default function LinkDrawer({ code }: { code: string }) {
         {link && <div className="mt-1.5 break-all text-[11.5px] text-muted-foreground">도착: {landingPreview(link, code)}</div>}
         {link?.memo && <div className="mt-1.5 text-[12px] text-muted-foreground">메모: {link.memo}</div>}
       </div>
+
+      {link && (
+        <div className="mb-4 grid grid-cols-2 gap-3">
+          {(["creative", "shot"] as const).map((k) => (
+            <div key={k} className="rounded-lg border bg-card p-2">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[12px] font-semibold">{k === "creative" ? "광고 소재" : "노출 화면"}</span>
+                <MediaUpload code={code} kind={k} label={(k === "creative" ? link.creativeFile : link.shotFile) ? "바꾸기" : "올리기"} onDone={() => { info.reload(); stats.reload(); notifyChanged(); }} />
+              </div>
+              <MediaView link={link} kind={k} className="h-[180px] w-full rounded-md" onOpen={(k === "creative" ? link.creativeFile : link.shotFile) ? () => setBox(k) : undefined} />
+            </div>
+          ))}
+        </div>
+      )}
+      <Lightbox link={box ? link : null} kind={box ?? "creative"} onClose={() => setBox(null)} />
 
       <div className="mb-3 flex justify-end"><PeriodBar /></div>
       <ErrorBox error={stats.error ?? info.error} onRetry={() => { stats.reload(); info.reload(); }} />

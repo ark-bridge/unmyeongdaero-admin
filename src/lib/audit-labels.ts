@@ -5,7 +5,7 @@ export const ACTION_LABEL: Record<string, string> = {
   LOGIN: "로그인", LOGIN_FAIL: "로그인 실패", LOGOUT: "로그아웃",
   USER_BLOCK: "회원 정지", USER_UNBLOCK: "회원 정지 풀기",
   ORDER_REFUND: "환불", ORDER_PARTIAL_REFUND: "부분 환불", REFUND: "환불", M2NET_EVENT_REPROCESS: "결제 알림 다시 처리",
-  LINK_CREATE: "링크 만들기", LINK_UPDATE: "링크 고치기", LINK_PAUSE: "링크 멈춤", LINK_RESUME: "링크 다시 켜기",
+  LINK_CREATE: "링크 만들기", LINK_UPDATE: "링크 고치기", LINK_PAUSE: "링크 멈춤", LINK_RESUME: "링크 다시 켜기", LINK_MEDIA: "링크 소재 올리기",
   READING_RETRY: "결과지 다시 시도",
   PRODUCT_UPDATE: "상품 고치기", COUPON_CREATE: "쿠폰 만들기", COUPON_ISSUE: "쿠폰 주기", COUPON_STATUS: "쿠폰 상태",
   REVIEW_HIDE: "후기 숨기기", REVIEW_SHOW: "후기 보이기",

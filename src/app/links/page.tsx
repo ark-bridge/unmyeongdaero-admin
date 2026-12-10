@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { LayoutGrid, List, Plus } from "lucide-react";
+import LinkCards from "@/components/admin/LinkCards";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { CopyButton, DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, useDebounced, type Column, type SortState } from "@/components/admin/kit";
 import { PeriodBar } from "@/components/admin/track-kit";
@@ -24,6 +25,20 @@ export default function LinksPage() {
   const dq = useDebounced(q.trim(), 300);
   const [sort, setSort] = useState<SortState>({ key: "visitors", dir: "desc" });
   const [createOpen, setCreateOpen] = useState(false);
+  // 12/10: 소재 이미지가 보이는 카드가 기본, 숫자 비교는 표로
+  const [view, setView] = useState<"card" | "table">(() => {
+    try {
+      return localStorage.getItem("links_view") === "table" ? "table" : "card";
+    } catch {
+      return "card";
+    }
+  });
+  const pickView = (v: "card" | "table") => {
+    setView(v);
+    try {
+      localStorage.setItem("links_view", v);
+    } catch {}
+  };
 
   const list = useAdminList<CampaignLink>("/links", { status, q: dq, from: p.from, to: p.to, includeTest: p.test ? 1 : "", size: 100 }, [status, dq, p.from, p.to, p.test]);
   useEffect(() => {
@@ -100,10 +115,28 @@ export default function LinksPage() {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "ACTIVE", label: "켜짐" }, { value: "PAUSED", label: "멈춤" }]} />
-        <SearchInput value={q} onChange={setQ} placeholder="이름, 코드, 캠페인" className="w-64" />
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-md border bg-background p-0.5">
+            {([["card", "카드", LayoutGrid], ["table", "표", List]] as const).map(([v, label, Icon]) => (
+              <button key={v} type="button" onClick={() => pickView(v)} className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[12.5px] font-medium ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+          <SearchInput value={q} onChange={setQ} placeholder="이름, 코드, 캠페인" className="w-64" />
+        </div>
       </div>
 
-      <DataTable
+      {view === "card" && !list.error && (list.loading && !list.items.length ? (
+        <div className="py-16 text-center text-[13px] text-muted-foreground">불러오는 중</div>
+      ) : rows.length ? (
+        <LinkCards rows={rows} onChanged={list.reload} />
+      ) : (
+        <div className="py-16 text-center text-[13px] text-muted-foreground">아직 만든 링크가 없어요.</div>
+      ))}
+
+      {(view === "table" || list.error) && <DataTable
         columns={cols}
         rows={rows}
         rowKey={(r) => r.code}
@@ -117,7 +150,7 @@ export default function LinksPage() {
         totalPages={list.totalPages}
         total={list.total}
         onPage={list.setPage}
-      />
+      />}
 
       <LinkFormDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={() => list.reload()} />
     </AdminLayout>
