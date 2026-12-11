@@ -5,7 +5,7 @@ import { PeriodBar } from "@/components/admin/track-kit";
 import { Input } from "@/components/ui/input";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { DRAWER_CHANGED, openDrawer } from "@/lib/drawer-store";
-import { fmtAgo, fmtDateTime, fmtNum, fmtWon, maskName } from "@/lib/format";
+import { fmtAgo, fmtDateTime, fmtNum, fmtWon } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
 import { SOCIAL, USER_STATUS } from "@/services/common";
 import { groupName } from "@/services/track";
@@ -13,6 +13,22 @@ import { anyLabel } from "@/lib/labels";
 import type { UserRow } from "@/services/users";
 
 type Status = "" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN";
+
+const fmtPhone = (p?: string | null) => {
+  const d = String(p ?? "").replace(/\D/g, "");
+  if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  return p ?? "";
+};
+const genderLabel = (g?: string | null) => (g === "female" || g === "F" ? "여" : g === "male" || g === "M" ? "남" : "");
+/** 카카오 출생 연도(YYYY) + 생일(MMDD) */
+const birthLabel = (y?: string | number | null, md?: string | null) => {
+  const m = String(md ?? "").replace(/\D/g, "");
+  const tail = m.length === 4 ? `${Number(m.slice(0, 2))}월 ${Number(m.slice(2))}일` : "";
+  if (y && tail) return `${y}년 ${tail}`;
+  if (y) return `${y}년생`;
+  return tail;
+};
 
 /** 회원(6절) - 가입 기간(공통 기간), 상태, 처음 들어온 길로 찾기. 줄을 누르면 회원 서랍 */
 export default function UsersPage() {
@@ -35,8 +51,36 @@ export default function UsersPage() {
 
   const cols: Column<UserRow>[] = [
     { key: "idx", header: "번호", width: 70, cell: (r) => <span className="tnum text-muted-foreground">{r.userIdx}</span> },
-    { key: "name", header: "이름", cell: (r) => <span className="font-medium">{maskName(r.name ?? r.nickname)}</span> },
-    { key: "social", header: "가입 방법", cell: (r) => SOCIAL[String(r.socialType)] ?? r.socialType ?? "-" },
+    {
+      key: "name", header: "이름", cell: (r) => (
+        <div className="leading-tight">
+          <div className="font-medium">{r.realName || r.name || r.nickname || "-"}{Number(r.isTest) === 1 ? <span className="ml-1.5 rounded bg-muted px-1 text-[10.5px] text-muted-foreground">테스트</span> : null}</div>
+          {r.nickname && r.nickname !== (r.realName || r.name) ? <div className="text-[11.5px] text-muted-foreground">{r.nickname}</div> : null}
+        </div>
+      ),
+    },
+    {
+      key: "contact", header: "연락처", cell: (r) => (
+        <div className="leading-tight text-[12.5px]">
+          <div className="tnum">{fmtPhone(r.phone) || "-"}</div>
+          <div className="text-muted-foreground break-all">{r.email || "-"}</div>
+        </div>
+      ),
+    },
+    {
+      key: "person", header: "성별, 생일", hideBelow: "md", cell: (r) => (
+        <div className="leading-tight text-[12.5px]">
+          <div>{[genderLabel(r.gender), birthLabel(r.birthYear, r.birthday)].filter(Boolean).join(", ") || "-"}</div>
+          {r.sajuBirth ? <div className="text-muted-foreground">사주 {r.sajuBirth.trim()}</div> : null}
+        </div>
+      ),
+    },
+    { key: "social", header: "가입 방법", cell: (r) => (
+      <div className="leading-tight text-[12.5px]">
+        <div>{SOCIAL[String(r.socialType)] ?? r.socialType ?? "-"}</div>
+        <div className="text-muted-foreground">{Number(r.marketingAgreed) === 1 ? "광고 동의" : "광고 미동의"}{Number(r.channelAdded) === 1 ? ", 채널 추가" : ""}</div>
+      </div>
+    ) },
     { key: "status", header: "상태", cell: (r) => { const s = USER_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
     { key: "source", header: "처음 들어온 길", cell: (r) => <span className="text-[12.5px]">{groupName(r.firstSource)}{r.firstCampaign ? <span className="text-muted-foreground">, {anyLabel(r.firstCampaign)}</span> : null}</span> },
     { key: "orders", header: "결제", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.orders)}건</span> },
