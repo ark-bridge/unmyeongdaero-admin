@@ -20,7 +20,7 @@ const fmtPhone = (p?: string | null) => {
   if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
   return p ?? "";
 };
-const genderLabel = (g?: string | null) => (g === "female" || g === "F" ? "여" : g === "male" || g === "M" ? "남" : "");
+const genderLabel = (g?: string | null) => { const v = String(g ?? "").toUpperCase(); return v === "FEMALE" || v === "F" ? "여" : v === "MALE" || v === "M" ? "남" : ""; };
 /** 카카오 출생 연도(YYYY) + 생일(MMDD) */
 const birthLabel = (y?: string | number | null, md?: string | null) => {
   const m = String(md ?? "").replace(/\D/g, "");
