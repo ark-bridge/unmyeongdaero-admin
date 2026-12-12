@@ -1,12 +1,12 @@
 import {
   LayoutDashboard, Filter, DoorOpen, Waypoints, Route, Link2, Share2, Users, CreditCard, ScrollText,
-  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap,
+  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap, UserPlus,
 } from "lucide-react";
 
 /** 사이드바 항목 키 - 화면이 activeTab 으로 넘긴다 */
 export type AdminTab =
   | "dashboard"
-  | "funnel" | "room-steps" | "sources" | "journey" | "insights"
+  | "funnel" | "room-steps" | "sources" | "journey" | "signups" | "insights"
   | "links" | "shares"
   | "users" | "orders" | "readings" | "inquiries"
   | "m2net-events" | "m2net-status"
@@ -36,6 +36,7 @@ export const GROUPS: NavGroup[] = [
   ] },
   { key: "track", label: "추적", items: [
     { key: "journey", label: "방문자와 여정", path: "/app/journey", icon: Route, star: true, desc: "온 사람마다: 어디서 와서 무엇을 보고 어디서 나갔나, 가입, 결제" },
+    { key: "signups", label: "가입 경로", path: "/app/signups", icon: UserPlus, star: true, desc: "가입한 사람마다: 어디서 와서 어느 방 어느 단계에서 가입했고 가입 뒤 무엇을 했나" },
     { key: "funnel", label: "단계 퍼널", path: "/app/funnel", icon: Filter, star: true, desc: "3-1절: 방문부터 결제, 결과 열람까지 구분별로" },
     { key: "room-steps", label: "방 안 단계", path: "/app/room-steps", icon: DoorOpen, desc: "3-2절: 방 안에서 어느 단계에서 나가는지" },
     { key: "sources", label: "유입 경로", path: "/app/sources", icon: Waypoints, desc: "3-3절: 어디서 와서 얼마나 결제하는지" },
