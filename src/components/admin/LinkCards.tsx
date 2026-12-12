@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CopyButton, StatusBadge } from "@/components/admin/kit";
+import { CopyButton, FilterChips, StatusBadge } from "@/components/admin/kit";
 import { Lightbox, MediaUpload, MediaView } from "@/components/admin/LinkMedia";
 import { openDrawer, notifyChanged } from "@/lib/drawer-store";
 import { fmtNum, fmtWon, num, pct } from "@/lib/format";
@@ -35,12 +35,26 @@ export default function LinkCards({ rows, onChanged }: { rows: CampaignLink[]; o
       const k = r.utmSource || "";
       m.set(k, [...(m.get(k) ?? []), r]);
     }
-    return [...m.entries()];
+    return [...m.entries()].sort((x, y) => y[1].length - x[1].length);
   }, [rows]);
+  // 유입처(팬서브, 블로그 …)별 탭 - 고른 것은 기억해 둔다(12/12 사용자: "팬서브면 팬서브, 블로그면 블로그 카테고리를 나눠야")
+  const [cat, setCatState] = useState<string>(() => {
+    try { return localStorage.getItem("links_cat") ?? ""; } catch { return ""; }
+  });
+  const setCat = (v: string) => { setCatState(v); try { localStorage.setItem("links_cat", v); } catch { /* 무시 */ } };
+  const known = cat === "*" || groups.some(([k]) => k === cat);
+  const active = known ? cat : groups[0]?.[0] ?? "*";
+  const shown = active === "*" ? groups : groups.filter(([k]) => k === active);
 
   return (
     <div className="space-y-8">
-      {groups.map(([src, list]) => {
+      {groups.length > 1 && (
+        <FilterChips value={active} onChange={setCat} options={[
+          ...groups.map(([k, l]) => ({ value: k, label: sourceLabel(k), count: l.length })),
+          { value: "*", label: "전체", count: rows.length },
+        ]} />
+      )}
+      {shown.map(([src, list]) => {
         const t = list.reduce((a, r) => ({ v: a.v + num(r.visitors), p: a.p + num(r.payers), w: a.w + num(r.revenue) }), { v: 0, p: 0, w: 0 });
         return (
           <section key={src}>
@@ -50,7 +64,7 @@ export default function LinkCards({ rows, onChanged }: { rows: CampaignLink[]; o
                 링크 {list.length}개, 들어온 사람 {fmtNum(t.v)}, 결제 {fmtNum(t.p)}, 매출 {fmtWon(t.w)}
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-2.5">
               {list.map((r) => (
                 <Card
                   key={r.code}
@@ -97,13 +111,13 @@ function Card({ r, onOpen, onUploaded }: { r: CampaignLink; onOpen: (k: MediaKin
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5">
         <div>
-          <div className="line-clamp-2 text-[14px] font-semibold leading-snug">{r.name}</div>
-          {r.memo ? <div className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">{r.memo}</div> : null}
+          <div className="line-clamp-2 text-[13px] font-semibold leading-snug" title={r.name}>{r.name}</div>
+          {r.memo ? <div className="mt-0.5 line-clamp-1 text-[11.5px] text-muted-foreground" title={r.memo}>{r.memo}</div> : null}
         </div>
 
-        <dl className="grid grid-cols-[52px_1fr] gap-x-2 gap-y-1 text-[12px]">
+        <dl className="grid grid-cols-[38px_1fr] gap-x-1.5 gap-y-0.5 text-[11.5px]">
           <dt className="text-muted-foreground">위치</dt>
           <dd className="truncate font-medium">{r.utmContent || "-"}</dd>
           <dt className="text-muted-foreground">도착</dt>
@@ -115,14 +129,14 @@ function Card({ r, onOpen, onUploaded }: { r: CampaignLink; onOpen: (k: MediaKin
           <dd className="truncate">{r.utmCampaign || "-"}</dd>
         </dl>
 
-        <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
-          <code className="min-w-0 flex-1 truncate text-[12px] text-gold" title={url}>
+        <div className="flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5">
+          <code className="min-w-0 flex-1 truncate text-[11.5px] text-gold" title={url}>
             /go/{r.code}
           </code>
           <CopyButton text={url} />
         </div>
 
-        <div className="mt-auto grid grid-cols-4 gap-1 border-t pt-2 text-center">
+        <div className="mt-auto grid grid-cols-4 gap-0.5 border-t pt-1.5 text-center">
           <Stat label="클릭" v={fmtNum(r.clicks)} />
           <Stat label="들어온" v={fmtNum(r.visitors)} sub={pct(r.visitors, r.clicks)} />
           <Stat label="결제" v={fmtNum(r.payers)} sub={pct(r.payers, r.visitors, 1)} strong />
@@ -136,8 +150,8 @@ function Card({ r, onOpen, onUploaded }: { r: CampaignLink; onOpen: (k: MediaKin
 function Stat({ label, v, sub, strong }: { label: string; v: string; sub?: string; strong?: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
-      <div className={`tnum truncate text-[13px] ${strong ? "font-bold" : "font-semibold"}`}>{v}</div>
+      <div className="text-[10.5px] text-muted-foreground">{label}</div>
+      <div className={`tnum truncate text-[12px] ${strong ? "font-bold" : "font-semibold"}`}>{v}</div>
       {sub ? <div className="tnum text-[10.5px] text-muted-foreground">{sub}</div> : null}
     </div>
   );
