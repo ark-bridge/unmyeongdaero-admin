@@ -7,7 +7,7 @@ export interface CampaignLink {
   code: string; name: string; channel?: string; url?: string; targetPath: string;
   utmSource?: string; utmMedium?: string; utmCampaign?: string; utmContent?: string; memo?: string;
   status: "ACTIVE" | "PAUSED" | string;
-  clicks: number; visitors: number; signups: number; payers: number; orders: number; revenue: number;
+  clicks: number; visitors: number; signups: number; returners?: number; payers: number; orders: number; revenue: number;
   regDate?: string; createdBy?: string;
   /** 광고 소재, 노출 화면 캡처 파일 이름(서버 디스크) - 주소는 mediaUrl */
   creativeFile?: string | null; shotFile?: string | null;
@@ -29,7 +29,7 @@ export interface LinkStats {
   funnel: { key: string; label: string; count: number }[];
   orders: { orderNo: string; userIdx?: number; userName?: string; amount: number; status?: string; method?: string; paidAt?: string; slug?: string }[];
   link?: CampaignLink;
-  summary?: Partial<Pick<CampaignLink, "clicks" | "visitors" | "signups" | "payers" | "orders" | "revenue">>;
+  summary?: Partial<Pick<CampaignLink, "clicks" | "visitors" | "signups" | "returners" | "payers" | "orders" | "revenue">>;
   from?: string; to?: string;
 }
 

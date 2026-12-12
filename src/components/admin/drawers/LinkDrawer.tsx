@@ -34,6 +34,8 @@ export default function LinkDrawer({ code }: { code: string }) {
   const sum = (k: "clicks" | "visitors" | "signups" | "payers" | "revenue") => daily.reduce((a, d) => a + num(d[k]), 0);
   // 기간 합은 서버 summary(서로 다른 사람 수)가 맞다. 날짜별 합은 같은 사람을 여러 날 세므로 summary 가 없을 때만 쓴다.
   const sm = stats.data?.summary;
+  // 이미 회원인데 이 링크로 다시 온 사람(가입에는 안 셈, 12/12)
+  const back = num(sm?.returners ?? link?.returners);
   const t = sm ? { clicks: num(sm.clicks), visitors: num(sm.visitors), signups: num(sm.signups), payers: num(sm.payers), revenue: num(sm.revenue) }
     : daily.length ? { clicks: sum("clicks"), visitors: sum("visitors"), signups: sum("signups"), payers: sum("payers"), revenue: sum("revenue") }
     : link ? { clicks: num(link.clicks), visitors: num(link.visitors), signups: num(link.signups), payers: num(link.payers), revenue: num(link.revenue) } : null;
@@ -100,7 +102,7 @@ export default function LinkDrawer({ code }: { code: string }) {
         <MiniStats items={[
           { label: "클릭", value: fmtNum(t.clicks) },
           { label: "들어온 사람", value: fmtNum(t.visitors), sub: `클릭의 ${pct(t.visitors, t.clicks)}` },
-          { label: "가입", value: fmtNum(t.signups), sub: `들어온 사람의 ${pct(t.signups, t.visitors)}` },
+          { label: "가입", value: fmtNum(t.signups), sub: `들어온 사람의 ${pct(t.signups, t.visitors)}${back ? `, 다시 온 회원 ${fmtNum(back)}명 따로` : ""}` },
           { label: "결제한 사람", value: fmtNum(t.payers), sub: `들어온 사람의 ${pct(t.payers, t.visitors, 2)}` },
           { label: "매출", value: fmtWon(t.revenue) },
           { label: "들어온 1명당", value: fmtWon(t.visitors ? Math.round(t.revenue / t.visitors) : 0) },
