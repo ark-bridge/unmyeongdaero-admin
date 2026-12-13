@@ -151,7 +151,13 @@ const PLACE_SECTION: Record<string, string> = { hero: "맨 위 큰 배너", bann
 export function referrerName(r: string) {
   if (!r) return "-";
   if (/googlequicksearchbox|google\./i.test(r)) return `구글 (${r.includes("android-app") ? "안드로이드 검색 앱" : "검색"})`;
-  if (/naver/i.test(r)) return "네이버";
+  if (/naver/i.test(r)) {
+    const host = (/^[a-z]+:\/\/([^/?#]+)/i.exec(r)?.[1] ?? "").toLowerCase();
+    if (/blog\.naver\.com$/.test(host)) return "네이버 블로그";
+    if (/search\.naver\.com$/.test(host)) return "네이버 검색";
+    if (/cafe\.naver\.com$/.test(host)) return "네이버 카페";
+    return "네이버";
+  }
   if (/daum|kakao/i.test(r)) return /kakao/i.test(r) ? "카카오" : "다음";
   if (/instagram/i.test(r)) return "인스타그램";
   if (/facebook|fb\./i.test(r)) return "페이스북";
@@ -251,3 +257,4 @@ const THUMBS: Record<string, string> = {
   lotto: "/media/v3/free/lotto/tile.webp",
 };
 export const productThumb = (slug?: string | null) => (slug && THUMBS[slug] ? SITE + THUMBS[slug] : null);
+

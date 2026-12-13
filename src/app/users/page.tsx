@@ -9,7 +9,7 @@ import { fmtAgo, fmtDateTime, fmtNum, fmtWon } from "@/lib/format";
 import { usePeriod } from "@/lib/period";
 import { SOCIAL, USER_STATUS } from "@/services/common";
 import { groupName } from "@/services/track";
-import { anyLabel } from "@/lib/labels";
+import { anyLabel, referrerName } from "@/lib/labels";
 import type { UserRow } from "@/services/users";
 
 type Status = "" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN";
@@ -82,7 +82,11 @@ export default function UsersPage() {
       </div>
     ) },
     { key: "status", header: "상태", cell: (r) => { const s = USER_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
-    { key: "source", header: "처음 들어온 길", cell: (r) => <span className="text-[12.5px]">{groupName(r.firstSource)}{r.firstCampaign ? <span className="text-muted-foreground">, {anyLabel(r.firstCampaign)}</span> : null}</span> },
+    { key: "source", header: "처음 들어온 길", cell: (r) => {
+      // 꼬리표(utm)가 없어도 이전 사이트가 있으면 '직접 방문' 대신 그 사이트로(12/13 블로그 본문 맨주소 링크로 온 사람이 직접 방문으로 보이던 것)
+      const ref = !r.firstSource && r.firstReferrer && !/unmyeongdaero/i.test(r.firstReferrer) ? referrerName(r.firstReferrer) : null;
+      return <span className="text-[12.5px]">{ref ?? groupName(r.firstSource)}{ref ? <span className="text-muted-foreground">, 꼬리표 없는 링크</span> : r.firstCampaign ? <span className="text-muted-foreground">, {anyLabel(r.firstCampaign)}</span> : null}</span>;
+    } },
     { key: "orders", header: "결제", align: "right", cell: (r) => <span className="tnum">{fmtNum(r.orders)}건</span> },
     { key: "paid", header: "결제 금액", align: "right", cell: (r) => <span className="tnum font-semibold">{fmtWon(r.paid)}</span> },
     { key: "reg", header: "가입한 때", hideBelow: "md", cell: (r) => <span className="text-muted-foreground">{fmtDateTime(r.regDate)}</span> },

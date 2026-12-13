@@ -4,7 +4,7 @@ import type { Attribution } from "./common";
 export interface UserRow {
   userIdx: number; name?: string; realName?: string; nickname?: string; socialType?: string; status?: string; isTest?: boolean | number; phone?: string;
   email?: string; gender?: string; birthYear?: string | number; birthday?: string; ageRange?: string; marketingAgreed?: boolean | number; channelAdded?: boolean | number; sajuBirth?: string;
-  firstSource?: string; firstCampaign?: string; firstLink?: string; orders: number; paid: number; regDate?: string; lastLoginAt?: string;
+  firstSource?: string; firstCampaign?: string; firstReferrer?: string; firstLink?: string; orders: number; paid: number; regDate?: string; lastLoginAt?: string;
 }
 
 type Profile = Record<string, unknown> & {
