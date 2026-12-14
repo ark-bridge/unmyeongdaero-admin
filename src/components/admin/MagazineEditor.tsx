@@ -18,11 +18,11 @@ const toLines = (a?: string[]) => (a ?? []).join("\n");
 const fromLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 interface SubF { h3: string; paras: string }
-interface SecF { h2: string; paras: string; points: string; tip: string; subs: SubF[] }
+interface SecF { h2: string; paras: string; points: string; tip: string; subs: SubF[]; img: string; imgAlt: string; imgCap: string }
 interface FaqF { q: string; a: string }
 
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
-const emptySec = (): SecF => ({ h2: "", paras: "", points: "", tip: "", subs: [] });
+const emptySec = (): SecF => ({ h2: "", paras: "", points: "", tip: "", subs: [], img: "", imgAlt: "", imgCap: "" });
 const BAD = /[·—–一-鿿]/g;
 
 /**
@@ -47,6 +47,9 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
   const [secs, setSecs] = useState<SecF[]>([emptySec()]);
   const [faq, setFaq] = useState<FaqF[]>([]);
   const changed = useRef(false);
+  const figures = useRef<MagContent["figures"]>(undefined);
+  const [upAt, setUpAt] = useState<number | null>(null);
+  const secFile = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const fill = (a: MagFull) => {
@@ -63,7 +66,8 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
     setStatus(a.status);
     const c = a.content ?? {};
     setIntro(toParas(c.intro));
-    setSecs((c.sections ?? []).map((s) => ({ h2: s.h2, paras: toParas(s.paras), points: toLines(s.points), tip: s.tip ?? "", subs: (s.subs ?? []).map((u) => ({ h3: u.h3, paras: toParas(u.paras) })) })));
+    setSecs((c.sections ?? []).map((s) => ({ h2: s.h2, paras: toParas(s.paras), points: toLines(s.points), tip: s.tip ?? "", subs: (s.subs ?? []).map((u) => ({ h3: u.h3, paras: toParas(u.paras) })), img: s.image?.src ?? "", imgAlt: s.image?.alt ?? "", imgCap: s.image?.caption ?? "" })));
+    figures.current = c.figures;
     setFaq((c.faq ?? []).map((f) => ({ ...f })));
   };
 
@@ -85,11 +89,14 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
         const subs = s.subs.filter((u) => u.h3.trim()).map((u) => ({ h3: u.h3.trim(), paras: fromParas(u.paras) }));
         if (subs.length) o.subs = subs;
         if (s.tip.trim()) o.tip = s.tip.trim();
+        if (s.img.trim()) o.image = { src: s.img.trim(), alt: s.imgAlt.trim() || s.h2.trim(), ...(s.imgCap.trim() ? { caption: s.imgCap.trim() } : {}) };
         return o;
       });
     if (sections.length) c.sections = sections;
     const f = faq.filter((x) => x.q.trim() && x.a.trim()).map((x) => ({ q: x.q.trim(), a: x.a.trim() }));
     if (f.length) c.faq = f;
+    // 소제목 없는 예전 글의 그림은 그대로 둔다
+    if (figures.current?.length) c.figures = figures.current;
     return c;
   }, [intro, secs, faq]);
 
@@ -98,6 +105,7 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
   /* 검색 점검 */
   const len = contentLength(content);
   const allText = [title, excerpt, intro, ...secs.flatMap((s) => [s.h2, s.paras, s.points, s.tip, ...s.subs.flatMap((u) => [u.h3, u.paras])]), ...faq.flatMap((f) => [f.q, f.a])].join("\n");
+  const imgCount = secs.filter((s) => s.img.trim()).length + (figures.current?.length ?? 0);
   const bad = Array.from(new Set(allText.match(BAD) ?? []));
   const checks: { ok: boolean; text: string }[] = [
     { ok: !!keyword.trim() && title.trim().startsWith(keyword.trim()), text: "제목이 대표 검색어로 시작해요" },
@@ -107,7 +115,9 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
     { ok: len >= 1800, text: `본문 1,800자 넘게 (지금 ${len.toLocaleString()}자, 띄어쓰기 빼고)` },
     { ok: (content.sections?.length ?? 0) >= 4, text: `소제목 4개 이상 (지금 ${content.sections?.length ?? 0}개, 목차가 돼요)` },
     { ok: (content.faq?.length ?? 0) >= 3, text: `자주 묻는 것 3개 이상 (지금 ${content.faq?.length ?? 0}개)` },
-    { ok: !!hero.trim(), text: "대표 그림이 있어요" },
+    { ok: !!hero.trim() && !!heroAlt.trim(), text: "대표 그림과 그림 설명(alt)이 있어요" },
+    { ok: imgCount >= 2, text: `본문 그림 2장 이상 (지금 ${imgCount}장)` },
+    { ok: secs.every((s) => !s.img.trim() || !!s.imgAlt.trim()), text: "본문 그림마다 그림 설명(alt)이 있어요" },
     { ok: bad.length === 0, text: bad.length ? `쓰면 안 되는 글자: ${bad.join(" ")}` : "가운뎃점, 긴 줄표, 한자 없음" },
   ];
 
@@ -138,6 +148,21 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
       toast.error(errorText(e));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const uploadSec = async (f?: File | null) => {
+    if (!f || upAt == null) return;
+    setBusy(true);
+    try {
+      const r = await magApi.image(f);
+      setSec(upAt, { img: r.url });
+      toast.success("그림을 올렸어요. 그림 설명도 넣어 주세요");
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+      setUpAt(null);
     }
   };
 
@@ -227,6 +252,7 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
               <div className="flex-1 space-y-2">
                 <Input value={hero} onChange={(e) => setHero(e.target.value)} placeholder="/media/v3/... 또는 https://..." />
                 <Input value={heroAlt} onChange={(e) => setHeroAlt(e.target.value)} placeholder="그림 설명(검색엔진이 읽어요)" />
+                <input ref={secFile} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => { uploadSec(e.target.files?.[0]); e.target.value = ""; }} />
                 <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>
                   <ImagePlus className="mr-1 h-4 w-4" /> 그림 올리기 (R2)
@@ -265,6 +291,21 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
                   </div>
                 ))}
                 <Input value={s.tip} onChange={(e) => setSec(i, { tip: e.target.value })} placeholder="강조 한 줄(없으면 비워 두기)" />
+                <div className="flex gap-3 rounded-md border border-dashed p-2">
+                  <div className="h-[100px] w-[80px] shrink-0 overflow-hidden rounded bg-muted">
+                    {s.img ? <img src={imgUrl(s.img)} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} /> : null}
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <Input value={s.img} onChange={(e) => setSec(i, { img: e.target.value })} placeholder="본문 그림 주소(본문 뒤에 나와요, 없으면 비워 두기)" />
+                    <Input value={s.imgAlt} onChange={(e) => setSec(i, { imgAlt: e.target.value })} placeholder="그림 설명 alt (무엇이 보이는지)" />
+                    <div className="flex gap-2">
+                      <Input value={s.imgCap} onChange={(e) => setSec(i, { imgCap: e.target.value })} placeholder="그림 아래 한 줄(선택)" />
+                      <Button variant="outline" size="sm" className="h-9 shrink-0" disabled={busy} onClick={() => { setUpAt(i); secFile.current?.click(); }}>
+                        <ImagePlus className="mr-1 h-4 w-4" /> 올리기
+                      </Button>
+                    </div>
+                  </div>
+                </div>
                 <Button variant="ghost" size="sm" onClick={() => setSec(i, { subs: [...s.subs, { h3: "", paras: "" }] })}>
                   <Plus className="mr-1 h-4 w-4" /> 작은 소제목
                 </Button>

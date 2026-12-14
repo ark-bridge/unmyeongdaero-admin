@@ -22,9 +22,10 @@ export const MAG_STATUS: Record<string, { label: string; tone: "success" | "warn
 };
 
 export interface MagSub { h3: string; paras: string[] }
-export interface MagSection { h2: string; paras?: string[]; points?: string[]; subs?: MagSub[]; tip?: string }
+export interface MagImage { src: string; alt: string; caption?: string }
+export interface MagSection { h2: string; paras?: string[]; points?: string[]; subs?: MagSub[]; tip?: string; image?: MagImage }
 export interface MagFaq { q: string; a: string }
-export interface MagContent { intro?: string[]; sections?: MagSection[]; faq?: MagFaq[] }
+export interface MagContent { intro?: string[]; sections?: MagSection[]; faq?: MagFaq[]; figures?: (MagImage & { after: number })[] }
 
 export interface MagRow {
   id: number;
