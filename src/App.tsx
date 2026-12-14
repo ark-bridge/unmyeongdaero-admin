@@ -14,6 +14,7 @@ import SignupsPage from "./app/signups/page";
 import InsightsPage from "./app/insights/page";
 import LinksPage from "./app/links/page";
 import SharesPage from "./app/shares/page";
+import MagazinePage from "./app/magazine/page";
 import UsersPage from "./app/users/page";
 import OrdersPage from "./app/orders/page";
 import ReadingsPage from "./app/readings/page";
@@ -39,6 +40,7 @@ const PAGES: Record<string, () => ReactElement> = {
   "/app/insights": InsightsPage,
   "/app/links": LinksPage,
   "/app/shares": SharesPage,
+  "/app/magazine": MagazinePage,
   "/app/users": UsersPage,
   "/app/orders": OrdersPage,
   "/app/readings": ReadingsPage,

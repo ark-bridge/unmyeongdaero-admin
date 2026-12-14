@@ -1,13 +1,13 @@
 import {
   LayoutDashboard, Filter, DoorOpen, Waypoints, Route, Link2, Share2, Users, CreditCard, ScrollText,
-  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap, UserPlus,
+  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap, UserPlus, Newspaper,
 } from "lucide-react";
 
 /** 사이드바 항목 키 - 화면이 activeTab 으로 넘긴다 */
 export type AdminTab =
   | "dashboard"
   | "funnel" | "room-steps" | "sources" | "journey" | "signups" | "insights"
-  | "links" | "shares"
+  | "links" | "shares" | "magazine"
   | "users" | "orders" | "readings" | "inquiries"
   | "m2net-events" | "m2net-status"
   | "products" | "coupons" | "reviews" | "free-rooms"
@@ -45,6 +45,9 @@ export const GROUPS: NavGroup[] = [
   { key: "link", label: "링크", items: [
     { key: "links", label: "뿌리는 링크", path: "/app/links", icon: Link2, star: true, desc: "4절: 링크 만들기, 링크별 클릭부터 결제까지" },
     { key: "shares", label: "공유 링크 성과", path: "/app/shares", icon: Share2, desc: "5절: 공유한 링크와 공유한 사람 순위" },
+  ] },
+  { key: "content", label: "콘텐츠", items: [
+    { key: "magazine", label: "사주 매거진", path: "/app/magazine", icon: Newspaper, desc: "사이트 /magazine SEO 글: 쓰기, 고치기, 발행, 예약, 숨기기" },
   ] },
   { key: "member", label: "회원과 결제", items: [
     { key: "users", label: "회원", path: "/app/users", icon: Users, desc: "6절" },
