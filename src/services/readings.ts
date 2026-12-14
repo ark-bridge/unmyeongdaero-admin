@@ -9,7 +9,7 @@ export interface ReadingRow {
 export interface ChapterContent {
   title?: string; headline?: string; closing?: string; uncertain?: string[];
   sections?: { heading?: string; itemKey?: string; action?: string; paragraphs?: ({ text?: string } | string)[] }[];
-  tables?: { id?: string; title?: string; columns?: string[]; rows?: unknown[][]; items?: { v?: string; id?: string }[] }[];
+  tables?: { id?: string; title?: string; note?: string; columns?: string[]; rows?: unknown[][]; items?: { v?: string; id?: string }[] }[];
   meta?: { model?: string; narrator?: string; tier?: string; [k: string]: unknown };
   [k: string]: unknown;
 }

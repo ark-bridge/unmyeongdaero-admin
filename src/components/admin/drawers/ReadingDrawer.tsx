@@ -59,12 +59,21 @@ function ChapterBody({ ch, open: open0 }: { ch: Chapter; open: boolean }) {
                 </div>
               ))}
               {c.closing && <p className="mt-3 whitespace-pre-line border-t pt-3 text-muted-foreground">{c.closing}</p>}
-              {(c.tables ?? []).filter((t) => (t.items?.length ?? 0) > 0).map((t, i) => (
-                <div key={i} className="mt-4 rounded-md bg-muted/50 px-3 py-2 text-[12.5px]">
-                  <div className="mb-1 font-semibold text-muted-foreground">{t.title ?? "근거"}</div>
-                  <ul className="list-disc space-y-0.5 pl-4">{t.items!.map((it, j) => <li key={j}>{it.v}</li>)}</ul>
-                </div>
-              ))}
+              {/* 12/14: 표는 rows 그대로(손님 화면과 같은 칸). items 가 {area, verdict} 같은 모양이면 v 가 없어 빈 점으로 보였고, rows 만 있는 표(원국 나란히, 속궁합 셈, 열두 달)는 아예 빠졌다 */}
+              {(c.tables ?? []).filter((t) => (t.rows?.length ?? 0) > 0 || (t.items?.length ?? 0) > 0).map((t, i) => {
+                const rows = t.rows?.length ? t.rows.map((r) => r.map((x) => String(x ?? ""))) : t.items!.map((it) => [String(it.v ?? "")]);
+                const head = (t.columns ?? []).some((h) => h) ? t.columns! : null;
+                return (
+                  <div key={i} className="mt-4 rounded-md bg-muted/50 px-3 py-2 text-[12.5px]">
+                    <div className="mb-1 font-semibold text-muted-foreground">{t.title ?? "근거"}</div>
+                    <table className="w-full border-collapse">
+                      {head && <thead><tr>{head.map((h, j) => <th key={j} className="border-b px-1.5 py-1 text-left font-semibold text-muted-foreground">{h}</th>)}</tr></thead>}
+                      <tbody>{rows.map((r, j) => <tr key={j} className="align-top">{r.map((x, k) => <td key={k} className={`border-b border-border/50 px-1.5 py-1 ${k === 0 && r.length > 1 ? "whitespace-nowrap font-medium" : ""}`}>{x}</td>)}</tr>)}</tbody>
+                    </table>
+                    {t.note && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{t.note}</p>}
+                  </div>
+                );
+              })}
               {(c.uncertain?.length ?? 0) > 0 && (
                 <div className="mt-3 text-[12.5px] text-muted-foreground">
                   <b>단정하지 않은 것</b>
