@@ -6,7 +6,7 @@ import { fmtNum, fmtWon, num, pct } from "@/lib/format";
 import { channelLabel, goUrl, type CampaignLink, type MediaKind } from "@/services/links";
 
 /** utm_source 로 묶을 때 보일 이름 - 모르는 값은 그대로 */
-const SOURCE_LABEL: Record<string, string> = { fansub: "팬서브", glcon: "글콘", instagram: "인스타그램", youtube: "유튜브", naver_blog: "네이버 블로그", kakao: "카카오톡" };
+const SOURCE_LABEL: Record<string, string> = { fansub: "팬서브", glcon: "글콘", instagram: "인스타그램", youtube: "유튜브", naver_blog: "네이버 블로그", naver_cafe: "네이버 카페", naver_powerlink: "파워링크", naver_powercontent: "파워컨텐츠", kakao: "카카오톡" };
 export const sourceLabel = (s?: string) => (s ? (SOURCE_LABEL[s] ?? s) : "출처 없음");
 const MEDIUM_LABEL: Record<string, string> = { banner: "배너", interstitial: "전면", card: "추천 카드", cpc: "클릭 광고", display: "배너", social: "소셜", video: "영상", message: "메시지" };
 const TARGET_LABEL: Record<string, string> = {

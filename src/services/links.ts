@@ -28,6 +28,8 @@ export interface LinkStats {
   daily: { date: string; clicks: number; visitors: number; signups: number; payers: number; revenue: number }[];
   funnel: { key: string; label: string; count: number }[];
   orders: { orderNo: string; userIdx?: number; userName?: string; amount: number; status?: string; method?: string; paidAt?: string; slug?: string }[];
+  /** 검색어별(네이버 n_keyword, 없으면 n_query, utm_term). 검색어가 하나도 없는 링크는 빈 목록 */
+  keywords?: { keyword: string; visitors: number; signups: number; payers: number; orders: number; revenue: number }[];
   link?: CampaignLink;
   summary?: Partial<Pick<CampaignLink, "clicks" | "visitors" | "signups" | "returners" | "payers" | "orders" | "revenue">>;
   from?: string; to?: string;
@@ -40,6 +42,10 @@ export const CHANNELS: { value: string; label: string; source: string; medium: s
   { value: "tiktok", label: "틱톡", source: "tiktok", medium: "video" },
   { value: "threads", label: "스레드", source: "threads", medium: "social" },
   { value: "blog", label: "블로그", source: "naver_blog", medium: "blog" },
+  { value: "cafe", label: "카페", source: "naver_cafe", medium: "cafe" },
+  // 네이버 검색광고 - 광고 쪽 '자동 추적'을 켜 두면 n_keyword(검색어)가 /go/ 를 거쳐 그대로 넘어온다
+  { value: "powerlink", label: "파워링크", source: "naver_powerlink", medium: "cpc" },
+  { value: "powercontent", label: "파워컨텐츠", source: "naver_powercontent", medium: "cpc" },
   { value: "kakao", label: "카카오톡", source: "kakao", medium: "message" },
   { value: "sms", label: "문자", source: "sms", medium: "message" },
   { value: "ad", label: "광고", source: "ad", medium: "cpc" },

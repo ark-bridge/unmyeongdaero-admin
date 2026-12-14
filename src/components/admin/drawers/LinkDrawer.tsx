@@ -131,6 +131,19 @@ export default function LinkDrawer({ code }: { code: string }) {
             { h: "매출", right: true, c: (d) => fmtWon(d.revenue) },
           ]} />
 
+          {(stats.data.keywords?.length ?? 0) > 0 && (
+            <>
+              <SubTitle>검색어별 (파워링크, 파워컨텐츠)</SubTitle>
+              <MiniTable rows={stats.data.keywords!} empty="" cols={[
+                { h: "검색어", c: (k) => k.keyword },
+                { h: "들어옴", right: true, c: (k) => fmtNum(k.visitors) },
+                { h: "가입", right: true, c: (k) => <>{fmtNum(k.signups)}<span className="ml-1 text-[11px] text-muted-foreground">{pct(k.signups, k.visitors)}</span></> },
+                { h: "결제", right: true, c: (k) => <>{fmtNum(k.payers)}<span className="ml-1 text-[11px] text-muted-foreground">{pct(k.payers, k.visitors)}</span></> },
+                { h: "매출", right: true, c: (k) => fmtWon(k.revenue) },
+              ]} />
+            </>
+          )}
+
           <SubTitle>이 링크로 들어와 결제한 주문</SubTitle>
           <MiniTable rows={stats.data.orders} empty="아직 결제가 없어요." onRow={(o) => openDrawer("order", o.orderNo)} cols={[
             { h: "주문", c: (o) => <LinkText onClick={() => openDrawer("order", o.orderNo)}>{o.orderNo}</LinkText> },

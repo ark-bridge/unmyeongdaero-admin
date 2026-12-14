@@ -117,6 +117,7 @@ const SOURCE_NAMES: Record<string, string> = {
   share: "공유 링크", kakao: "카카오", kakaotalk: "카카오톡", instagram: "인스타그램", ig: "인스타그램", facebook: "페이스북", fb: "페이스북",
   threads: "스레드", naver: "네이버", google: "구글", youtube: "유튜브", tiktok: "틱톡", daum: "다음", x: "X(트위터)", twitter: "X(트위터)",
   test: "시험", direct: "직접 방문", link: "뿌린 링크", go: "뿌린 링크", blog: "블로그", band: "밴드",
+  naver_blog: "네이버 블로그", naver_cafe: "네이버 카페", naver_powerlink: "파워링크", naver_powercontent: "파워컨텐츠",
 };
 const MEDIUM_NAMES: Record<string, string> = {
   free: "무료", cpc: "검색 광고", paid: "유료 광고", social: "SNS", organic: "검색", referral: "다른 사이트", email: "메일", sms: "문자",
