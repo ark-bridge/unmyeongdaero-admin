@@ -46,6 +46,7 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
   const [intro, setIntro] = useState("");
   const [secs, setSecs] = useState<SecF[]>([emptySec()]);
   const [faq, setFaq] = useState<FaqF[]>([]);
+  const [refs, setRefs] = useState("");
   const changed = useRef(false);
   const figures = useRef<MagContent["figures"]>(undefined);
   const [upAt, setUpAt] = useState<number | null>(null);
@@ -69,6 +70,7 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
     setSecs((c.sections ?? []).map((s) => ({ h2: s.h2, paras: toParas(s.paras), points: toLines(s.points), tip: s.tip ?? "", subs: (s.subs ?? []).map((u) => ({ h3: u.h3, paras: toParas(u.paras) })), img: s.image?.src ?? "", imgAlt: s.image?.alt ?? "", imgCap: s.image?.caption ?? "" })));
     figures.current = c.figures;
     setFaq((c.faq ?? []).map((f) => ({ ...f })));
+    setRefs((c.refs ?? []).map((r) => `${r.title} | ${r.url}`).join("\n"));
   };
 
   useEffect(() => {
@@ -97,8 +99,18 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
     if (f.length) c.faq = f;
     // 소제목 없는 예전 글의 그림은 그대로 둔다
     if (figures.current?.length) c.figures = figures.current;
+    // 참고할 만한 글: 한 줄에 "제목 | 주소". 네이버 블로그는 m. 주소로 바꿔 둔다(구글이 따라가게)
+    const r = fromLines(refs)
+      .map((l) => {
+        const i = l.lastIndexOf("|");
+        const title = (i > 0 ? l.slice(0, i) : l).trim();
+        const url = (i > 0 ? l.slice(i + 1) : l).trim().replace(/^https?:\/\/blog\.naver\.com\//, "https://m.blog.naver.com/");
+        return { title, url };
+      })
+      .filter((x) => /^https?:\/\//.test(x.url));
+    if (r.length) c.refs = r;
     return c;
-  }, [intro, secs, faq]);
+  }, [intro, secs, faq, refs]);
 
   const body: MagInput = { slug: slug.trim(), hub, keyword: keyword.trim() || undefined, title: title.trim(), excerpt: excerpt.trim() || undefined, heroImage: hero.trim() || undefined, heroAlt: heroAlt.trim() || undefined, featured, status, publishedOn, content };
 
@@ -315,6 +327,10 @@ export default function MagazineEditor({ id, onClose }: { id: number | null; onC
           <Button variant="outline" onClick={() => setSecs((xs) => [...xs, emptySec()])}>
             <Plus className="mr-1 h-4 w-4" /> 소제목 더하기
           </Button>
+
+          <Panel title="참고할 만한 글" sub="한 줄에 하나, 제목 | 주소. 네이버 블로그 주소는 저장할 때 m.blog.naver.com 으로 바뀌어요(구글이 블로그 글까지 따라가게)">
+            <Textarea rows={5} value={refs} onChange={(e) => setRefs(e.target.value)} placeholder="연애사주, AI 사주 운명대로 에서 본 후기 | https://blog.naver.com/아이디/글번호" />
+          </Panel>
 
           <Panel title="자주 묻는 것" sub="실제로 검색할 법한 질문. 사이트에서 펼침 목록과 구조화 데이터로 나가요">
             <div className="space-y-3">

@@ -25,7 +25,8 @@ export interface MagSub { h3: string; paras: string[] }
 export interface MagImage { src: string; alt: string; caption?: string }
 export interface MagSection { h2: string; paras?: string[]; points?: string[]; subs?: MagSub[]; tip?: string; image?: MagImage }
 export interface MagFaq { q: string; a: string }
-export interface MagContent { intro?: string[]; sections?: MagSection[]; faq?: MagFaq[]; figures?: (MagImage & { after: number })[] }
+export interface MagRef { title: string; url: string }
+export interface MagContent { intro?: string[]; sections?: MagSection[]; faq?: MagFaq[]; figures?: (MagImage & { after: number })[]; refs?: MagRef[] }
 
 export interface MagRow {
   id: number;
