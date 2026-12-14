@@ -1,17 +1,20 @@
 import { useState } from "react";
-import { ExternalLink, Plus } from "lucide-react";
+import { ArrowRightLeft, Eye, ExternalLink, Plus, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import MagazineEditor from "@/components/admin/MagazineEditor";
-import { DataTable, FilterChips, PageHeader, SearchInput, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
+import { DataTable, FilterChips, PageHeader, SearchInput, StatTile, StatusBadge, selectCls, useDebounced, type Column } from "@/components/admin/kit";
+import { useApi } from "@/hooks/use-api";
 import { Button } from "@/components/ui/button";
 import { useAdminList } from "@/hooks/use-admin-list";
 import { errorText } from "@/hooks/use-api";
 import { fmtNum } from "@/lib/format";
-import { MAG_HUBS, MAG_STATUS, SITE, hubLabel, imgUrl, magApi, type MagRow } from "@/services/magazine";
+import { MAG_HUBS, MAG_STATUS, SITE, hubLabel, imgUrl, magApi, type MagRow, type MagStats } from "@/services/magazine";
 
 type St = "" | "PUBLISHED" | "DRAFT" | "HIDDEN";
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => new Date(Date.now() + 9 * 3600_000 - (n - 1) * 86400_000).toISOString().slice(0, 10);
+type Days = "1" | "7" | "30" | "90";
 
 /**
  * 사주 매거진(12/14) - 사이트 /magazine 글. 목록(상태, 주제, 검색) → 줄을 누르면 쓰기 화면.
@@ -22,7 +25,10 @@ export default function MagazinePage() {
   const [hub, setHub] = useState("");
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim(), 300);
-  const list = useAdminList<MagRow>("/magazine", { status, hub, q: dq, size: 50 }, [status, hub, dq]);
+  const [days, setDays] = useState<Days>("30");
+  const from = daysAgo(Number(days));
+  const list = useAdminList<MagRow>("/magazine", { status, hub, q: dq, from, size: 50 }, [status, hub, dq, from]);
+  const sum = useApi<MagStats>(`/magazine/summary?from=${from}`);
   const [edit, setEdit] = useState<number | "new" | null>(null);
 
   const quick = async (r: MagRow, s: "PUBLISHED" | "HIDDEN") => {
@@ -73,7 +79,11 @@ export default function MagazinePage() {
       ),
     },
     { key: "pub", header: "발행일", width: 100, cell: (r) => r.publishedOn },
-    { key: "upd", header: "고친 때", hideBelow: "lg", cell: (r) => r.updtDate?.slice(0, 16) ?? "-" },
+    { key: "views", header: "조회", width: 64, align: "right", cell: (r) => <span className="font-semibold">{fmtNum(r.stats?.views)}</span> },
+    { key: "vis", header: "방문자", width: 64, align: "right", cell: (r) => fmtNum(r.stats?.visitors) },
+    { key: "sch", header: "검색 유입", width: 76, align: "right", cell: (r) => (Number(r.stats?.search) ? <span className="font-semibold text-emerald-700">{fmtNum(r.stats?.search)}</span> : <span className="text-muted-foreground">0</span>) },
+    { key: "blog", header: "블로그 유입", width: 84, align: "right", hideBelow: "md", cell: (r) => fmtNum(r.stats?.blog) },
+    { key: "moved", header: "풀이로 이동", width: 84, align: "right", hideBelow: "md", cell: (r) => fmtNum(r.stats?.moved) },
     {
       key: "act", header: "", width: 170, align: "right",
       cell: (r) => (
@@ -101,6 +111,26 @@ export default function MagazinePage() {
         description={<>사이트 <a className="underline" href={`${SITE}/magazine`} target="_blank" rel="noreferrer">/magazine</a> 글이에요. 발행하면 5분 안에 사이트와 사이트맵에 들어가요. ★ 는 첫 화면 큰 캐러셀에 올린 글이에요.</>}
         actions={<Button onClick={() => setEdit("new")}><Plus className="mr-1 h-4 w-4" /> 새 글</Button>}
       />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-[12px] text-muted-foreground">기간</span>
+        <FilterChips
+          value={days}
+          onChange={setDays}
+          options={[
+            { value: "1", label: "오늘" },
+            { value: "7", label: "7일" },
+            { value: "30", label: "30일" },
+            { value: "90", label: "90일" },
+          ]}
+        />
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatTile label="조회" value={sum.data ? fmtNum(sum.data.views) : "-"} sub="매거진 전체 페이지 본 횟수" icon={<Eye className="h-4 w-4" />} />
+        <StatTile label="방문자" value={sum.data ? fmtNum(sum.data.visitors) : "-"} sub="본 사람(기기 기준)" icon={<Users className="h-4 w-4" />} />
+        <StatTile label="검색 유입" value={sum.data ? fmtNum(sum.data.search) : "-"} sub="네이버 검색, 구글, 다음에서 바로" icon={<Search className="h-4 w-4" />} tone="success" />
+        <StatTile label="블로그 유입" value={sum.data ? fmtNum(sum.data.blog) : "-"} sub="네이버 블로그 글에서" />
+        <StatTile label="풀이로 이동" value={sum.data ? fmtNum(sum.data.moved) : "-"} sub="글 보고 풀이, 무료 방으로" icon={<ArrowRightLeft className="h-4 w-4" />} tone="primary" />
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterChips
           value={status}

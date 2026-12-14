@@ -43,7 +43,9 @@ export interface MagRow {
   viewCount?: number;
   regDate?: string;
   updtDate?: string;
+  stats?: MagStats;
 }
+export interface MagStats { views: number; visitors: number; search: number; blog: number; moved: number }
 export interface MagFull extends MagRow { content: MagContent }
 
 export interface MagInput {
