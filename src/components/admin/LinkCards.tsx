@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { CopyButton, FilterChips, StatusBadge } from "@/components/admin/kit";
+import { useState } from "react";
+import { CopyButton, StatusBadge } from "@/components/admin/kit";
 import { Lightbox, MediaUpload, MediaView } from "@/components/admin/LinkMedia";
 import { openDrawer, notifyChanged } from "@/lib/drawer-store";
 import { fmtNum, fmtWon, num, pct } from "@/lib/format";
@@ -25,61 +25,26 @@ const TARGET_LABEL: Record<string, string> = {
 
 /**
  * 뿌리는 링크 카드 목록(12/10) - 소재 이미지로 어디에 무슨 광고를 거는지 한눈에.
- * 유입처(utm_source)별로 묶고, 카드 안에 위치(utm_content, 메모), 도착 화면, 성과를 둔다.
+ * 카드 안에 위치(utm_content, 메모), 도착 화면, 성과를 둔다.
+ * 12/15: 유입처 탭과 정렬은 목록 화면이 서버로 한다(여기서는 받은 순서대로 깔기만).
  */
 export default function LinkCards({ rows, onChanged }: { rows: CampaignLink[]; onChanged: () => void }) {
   const [box, setBox] = useState<{ link: CampaignLink; kind: MediaKind } | null>(null);
-  const groups = useMemo(() => {
-    const m = new Map<string, CampaignLink[]>();
-    for (const r of rows) {
-      const k = r.utmSource || "";
-      m.set(k, [...(m.get(k) ?? []), r]);
-    }
-    return [...m.entries()].sort((x, y) => y[1].length - x[1].length);
-  }, [rows]);
-  // 유입처(팬서브, 블로그 …)별 탭 - 고른 것은 기억해 둔다(12/12 사용자: "팬서브면 팬서브, 블로그면 블로그 카테고리를 나눠야")
-  const [cat, setCatState] = useState<string>(() => {
-    try { return localStorage.getItem("links_cat") ?? ""; } catch { return ""; }
-  });
-  const setCat = (v: string) => { setCatState(v); try { localStorage.setItem("links_cat", v); } catch { /* 무시 */ } };
-  const known = cat === "*" || groups.some(([k]) => k === cat);
-  const active = known ? cat : groups[0]?.[0] ?? "*";
-  const shown = active === "*" ? groups : groups.filter(([k]) => k === active);
-
   return (
-    <div className="space-y-8">
-      {groups.length > 1 && (
-        <FilterChips value={active} onChange={setCat} options={[
-          ...groups.map(([k, l]) => ({ value: k, label: sourceLabel(k), count: l.length })),
-          { value: "*", label: "전체", count: rows.length },
-        ]} />
-      )}
-      {shown.map(([src, list]) => {
-        const t = list.reduce((a, r) => ({ v: a.v + num(r.visitors), p: a.p + num(r.payers), w: a.w + num(r.revenue) }), { v: 0, p: 0, w: 0 });
-        return (
-          <section key={src}>
-            <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="text-[16px] font-bold">{sourceLabel(src)}</h2>
-              <span className="text-[12.5px] text-muted-foreground">
-                링크 {list.length}개, 들어온 사람 {fmtNum(t.v)}, 결제 {fmtNum(t.p)}, 매출 {fmtWon(t.w)}
-              </span>
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-2.5">
-              {list.map((r) => (
-                <Card
-                  key={r.code}
-                  r={r}
-                  onOpen={(kind) => setBox({ link: r, kind })}
-                  onUploaded={() => {
-                    onChanged();
-                    notifyChanged();
-                  }}
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+    <div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-2.5">
+        {rows.map((r) => (
+          <Card
+            key={r.code}
+            r={r}
+            onOpen={(kind) => setBox({ link: r, kind })}
+            onUploaded={() => {
+              onChanged();
+              notifyChanged();
+            }}
+          />
+        ))}
+      </div>
       <Lightbox link={box?.link ?? null} kind={box?.kind ?? "creative"} onClose={() => setBox(null)} />
     </div>
   );
