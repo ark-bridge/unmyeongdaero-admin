@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Filter, DoorOpen, Waypoints, Route, Link2, Share2, Users, CreditCard, ScrollText,
-  Package, Ticket, Star, Gift, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap, UserPlus, Newspaper,
+  Package, Ticket, Star, Gift, Megaphone, Settings2, ShieldCheck, History, Activity, MessageSquare, BellRing, PlugZap, UserPlus, Newspaper,
 } from "lucide-react";
 
 /** 사이드바 항목 키 - 화면이 activeTab 으로 넘긴다 */
@@ -10,7 +10,7 @@ export type AdminTab =
   | "links" | "shares" | "magazine"
   | "users" | "orders" | "readings" | "inquiries"
   | "m2net-events" | "m2net-status"
-  | "products" | "coupons" | "reviews" | "free-rooms"
+  | "products" | "coupons" | "reviews" | "promo" | "free-rooms"
   | "config" | "admins" | "audit";
 
 export interface NavLeaf {
@@ -63,6 +63,7 @@ export const GROUPS: NavGroup[] = [
     { key: "products", label: "상품", path: "/app/products", icon: Package, desc: "9절" },
     { key: "coupons", label: "쿠폰", path: "/app/coupons", icon: Ticket, desc: "9절" },
     { key: "reviews", label: "후기", path: "/app/reviews", icon: Star, desc: "9절" },
+    { key: "promo", label: "화면 숫자, 후기", path: "/app/promo", icon: Megaphone, star: true, desc: "손님 화면의 오늘 본 사람, 별점, 후기 수, 배지, 순위, 정가, 누적 숫자, 견본 후기, 부적 띠" },
     { key: "free-rooms", label: "무료 방 통계", path: "/app/free-rooms", icon: Gift, desc: "9절" },
   ] },
   { key: "settings", label: "설정", items: [

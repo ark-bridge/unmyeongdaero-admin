@@ -24,6 +24,7 @@ import M2netStatusPage from "./app/m2net/status/page";
 import ProductsPage from "./app/products/page";
 import CouponsPage from "./app/coupons/page";
 import ReviewsPage from "./app/reviews/page";
+import PromoPage from "./app/promo/page";
 import FreeRoomsPage from "./app/free-rooms/page";
 import ConfigPage from "./app/config/page";
 import AdminsPage from "./app/admins/page";
@@ -50,6 +51,7 @@ const PAGES: Record<string, () => ReactElement> = {
   "/app/products": ProductsPage,
   "/app/coupons": CouponsPage,
   "/app/reviews": ReviewsPage,
+  "/app/promo": PromoPage,
   "/app/free-rooms": FreeRoomsPage,
   "/app/config": ConfigPage,
   "/app/admins": AdminsPage,
