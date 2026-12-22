@@ -10,7 +10,16 @@ export interface PromoProductRow {
 export interface PromoGlobal { totalUsers?: number; totalUsersPerDay?: number; growthBaseDate?: string }
 export interface PromoCounter { key: string; baseCount: number; fakeAdded: number; realAdded: number; shown: number; dayMin: number; dayMax: number; todayTarget: number; todayAdded: number; enabled: boolean | number; updtDate?: string }
 export interface PromoReview { id: number; slug: string; name: string; rating: number; body: string; minutesAgo: number; writtenAt?: string | null; hidden: boolean | number; sample?: boolean | number; sort: number; updtDate?: string }
-export interface PromoFeed { id: number; name: string; wish: string; minutesAgo: number; hidden: boolean | number; sort: number; updtDate?: string }
+export interface PromoFeed { id: number; name: string; wish: string; minutesAgo: number; writtenAt?: string | null; hidden: boolean | number; sort: number; updtDate?: string }
+
+/** 손님 화면 닉네임 가림(손님 프론트 lib/reviews maskNick 과 같은 규칙): 앞 세 글자(짧으면 두 글자) + ** + 숫자 한 자리 + ** */
+export function maskNick(name: string): string {
+  const base = name.replace(/\d+$/, "").replace(/\*+/g, "").trim() || name;
+  let h = 11;
+  for (let i = 0; i < name.length; i++) h = (h * 33 + name.charCodeAt(i)) >>> 0;
+  const keep = Array.from(base).slice(0, base.length > 3 ? 3 : 2).join("");
+  return `${keep}**${(h % 9) + 1}**`;
+}
 
 export type BulkReview = { slug: string; name: string; rating?: number; body: string; writtenAt?: string };
 

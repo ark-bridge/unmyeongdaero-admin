@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, errorText } from "@/hooks/use-api";
 import { fmtDateTime } from "@/lib/format";
-import { agoText, parseBulk, promoApi, WISH_LABEL, type PromoCounter, type PromoFeed, type PromoGlobal, type PromoProductRow, type PromoReview } from "@/services/promo";
+import { agoText, maskNick, parseBulk, promoApi, WISH_LABEL, type PromoCounter, type PromoFeed, type PromoGlobal, type PromoProductRow, type PromoReview } from "@/services/promo";
 
 type Tab = "products" | "counters" | "reviews" | "feed";
 const n = (v: unknown) => (v == null || v === "" ? "-" : Number(v).toLocaleString("ko-KR"));
@@ -446,15 +446,16 @@ function FeedTab() {
   const [edit, setEdit] = useState<PromoFeed | null>(null);
   const [adding, setAdding] = useState(false);
   const fields: FieldDef[] = [
-    { key: "name", label: "닉네임", hint: "화면은 첫 글자+***" },
+    { key: "name", label: "닉네임", hint: "화면은 앞 세 글자+**숫자** (예: 꿈꾸는**4**)" },
     { key: "wish", label: "부적 갈래", kind: "wish" },
-    { key: "minutesAgo", label: "몇 분 전", kind: "number" },
+    { key: "writtenAt", label: "요청 일시", hint: "2026-12-20 14:30 또는 2026-12-20, 비우면 지금. 화면엔 'N분 전, N일 전'으로 보여요" },
     { key: "sort", label: "순서", hint: "작을수록 먼저, 비우면 맨 뒤", kind: "number" },
   ];
   const cols: Column<PromoFeed>[] = [
     { key: "sort", header: "순서", align: "right", cell: (r) => r.sort },
-    { key: "name", header: "닉네임", cell: (r) => <span>{r.name} <span className="text-muted-foreground">(화면: {r.name.slice(0, 1)}***)</span></span> },
+    { key: "name", header: "닉네임", cell: (r) => <span>{r.name} <span className="text-muted-foreground">(화면: {maskNick(r.name)})</span></span> },
     { key: "wish", header: "부적", cell: (r) => `${WISH_LABEL[r.wish] ?? r.wish} 부적` },
+    { key: "written", header: "요청 일시", cell: (r) => <span className="whitespace-nowrap">{r.writtenAt ?? "-"}</span> },
     { key: "ago", header: "보이는 때", cell: (r) => agoText(r.minutesAgo) },
     { key: "state", header: "", cell: (r) => (on(r.hidden) ? <StatusBadge tone="neutral">숨김</StatusBadge> : null) },
     { key: "act", header: "", align: "right", cell: (r) => (
@@ -477,9 +478,13 @@ function FeedTab() {
         open={!!edit || adding}
         title={edit ? "부적 띠 고치기" : "부적 띠 넣기"}
         fields={fields}
-        initial={(edit ?? { wish: "wealth", minutesAgo: 30 }) as unknown as Record<string, unknown>}
+        initial={(edit ?? { wish: "wealth" }) as unknown as Record<string, unknown>}
         onClose={() => { setEdit(null); setAdding(false); }}
-        onSave={async (v) => {
+        onSave={async (v0) => {
+          // 요청 일시를 쓴다(몇 분 전은 보내지 않는다). 비우면 넣기는 지금, 고치기는 그대로
+          const { minutesAgo: _m, updtDate: _u, ...v } = v0 as Record<string, unknown>;
+          void _m; void _u;
+          if (!String(v.writtenAt ?? "").trim()) delete v.writtenAt;
           if (edit) await promoApi.putFeed(edit.id, v);
           else await promoApi.addFeed(v);
           reload();
