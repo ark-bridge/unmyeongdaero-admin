@@ -289,8 +289,8 @@ const REVIEW_FIELDS: FieldDef[] = [
   { key: "name", label: "닉네임" },
   { key: "rating", label: "별점", hint: "1~5", kind: "number" },
   { key: "body", label: "후기 글", kind: "area" },
-  { key: "minutesAgo", label: "몇 분 전", hint: "60 = 1시간 전, 1440 = 어제", kind: "number" },
-  { key: "sort", label: "순서", hint: "작을수록 먼저, 비우면 맨 뒤", kind: "number" },
+  { key: "writtenAt", label: "작성 일시", hint: "2026-12-20 14:30 또는 2026-12-20, 비우면 지금. 화면엔 'N분 전, N일 전'으로 보여요" },
+  { key: "sort", label: "순서", hint: "같은 때면 작을수록 먼저, 비우면 맨 뒤", kind: "number" },
 ];
 
 function ReviewsTab() {
@@ -318,6 +318,7 @@ function ReviewsTab() {
     { key: "name", header: "닉네임", cell: (r) => r.name },
     { key: "rating", header: "별점", cell: (r) => `★ ${r.rating}` },
     { key: "body", header: "글", cell: (r) => <span className="line-clamp-2 max-w-[420px]">{r.body}</span> },
+    { key: "written", header: "작성 일시", cell: (r) => <span className="whitespace-nowrap">{r.writtenAt ?? "-"}</span> },
     { key: "ago", header: "보이는 때", cell: (r) => agoText(r.minutesAgo) },
     { key: "state", header: "", cell: (r) => (
       <div className="flex gap-1">
@@ -353,9 +354,13 @@ function ReviewsTab() {
         open={!!edit || adding}
         title={edit ? "후기 고치기" : "후기 넣기"}
         fields={REVIEW_FIELDS}
-        initial={(edit ?? { rating: 5, minutesAgo: 60, slug: slug || "" }) as unknown as Record<string, unknown>}
+        initial={(edit ?? { rating: 5, slug: slug || "" }) as unknown as Record<string, unknown>}
         onClose={() => { setEdit(null); setAdding(false); }}
-        onSave={async (v) => {
+        onSave={async (v0) => {
+          // 작성 일시를 쓴다(몇 분 전은 보내지 않는다). 비우면 넣기는 지금, 고치기는 그대로
+          const { minutesAgo: _m, updtDate: _u, ...v } = v0 as Record<string, unknown>;
+          void _m; void _u;
+          if (!String(v.writtenAt ?? "").trim()) delete v.writtenAt;
           if (edit) await promoApi.putReview(edit.id, v);
           else await promoApi.addReview(v);
           reload();
@@ -367,7 +372,7 @@ function ReviewsTab() {
   );
 }
 
-/** 한꺼번에 넣기 - 줄마다 상품|닉네임|별점|글(별점은 빼도 5), 미리보기 뒤 저장 */
+/** 한꺼번에 넣기 - 줄마다 상품|닉네임|별점|글|작성일(별점은 빼도 5, 작성일은 빼면 자동), 미리보기 뒤 저장 */
 function BulkDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -392,14 +397,14 @@ function BulkDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <DialogHeader>
           <DialogTitle className="text-[15px]">후기 한꺼번에 넣기</DialogTitle>
           <DialogDescription>
-            한 줄에 후기 하나: 상품|닉네임|별점|글 (별점은 빼면 5점). 보이는 때는 첫 줄 20분 전부터 1~3시간씩 벌어져요.
+            한 줄에 후기 하나: 상품|닉네임|별점|글|작성일. 별점은 빼면 5점, 작성일(2026-12-20 또는 2026-12-20 14:30)은 빼면 첫 줄 20분 전부터 1~3시간씩 벌어져요.
           </DialogDescription>
         </DialogHeader>
         <Textarea
           rows={8}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={"reunion|새벽세시|5|헤어진 이유를 정확하게 짚어서 놀랐어요\nlove|봄날|미호가 제 연애 습관을 그대로 말해 줬어요\nunmyeong-saju|도령팬|4|장표가 생각보다 자세해요"}
+          placeholder={"reunion|새벽세시|5|헤어진 이유를 정확하게 짚어서 놀랐어요|2026-12-20 14:30\nlove|봄날|미호가 제 연애 습관을 그대로 말해 줬어요|2026-12-18\nunmyeong-saju|도령팬|4|장표가 생각보다 자세해요"}
           className="font-mono text-[12.5px]"
         />
         {text.trim() ? (
@@ -417,6 +422,7 @@ function BulkDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
                 <span className="w-28 shrink-0"><ProductName slug={r.slug} /></span>
                 <span className="w-24 shrink-0 font-semibold">{r.name}</span>
                 <span className="w-10 shrink-0">★ {r.rating ?? 5}</span>
+                <span className="w-32 shrink-0 whitespace-nowrap text-muted-foreground">{r.writtenAt ?? "자동"}</span>
                 <span className="line-clamp-2">{r.body}</span>
               </div>
             ))}
