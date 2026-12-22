@@ -9,13 +9,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, errorText } from "@/hooks/use-api";
 import { fmtDateTime } from "@/lib/format";
-import { agoText, promoApi, WISH_LABEL, type PromoCounter, type PromoFeed, type PromoGlobal, type PromoProductRow, type PromoReview } from "@/services/promo";
+import { agoText, parseBulk, promoApi, WISH_LABEL, type PromoCounter, type PromoFeed, type PromoGlobal, type PromoProductRow, type PromoReview } from "@/services/promo";
 
 type Tab = "products" | "counters" | "reviews" | "feed";
 const n = (v: unknown) => (v == null || v === "" ? "-" : Number(v).toLocaleString("ko-KR"));
 const on = (v: unknown) => v === true || v === 1 || v === "1";
 
-/** 화면 숫자, 후기(12/22): 손님 화면의 오늘 본 사람, 별점, 후기 수, 배지, 순위, 정가, 누적 숫자, 견본 후기, 부적 띠 */
+/** 화면 숫자, 후기(12/22): 손님 화면의 오늘 본 사람, 배지, 순위, 정가, 누적 숫자, 보이는 후기, 부적 띠. 별점과 후기 수는 실제 보이는 후기로 셈한다(읽기만) */
 export default function PromoPage() {
   const [tab, setTab] = useState<Tab>("products");
   return (
@@ -30,7 +30,7 @@ export default function PromoPage() {
         tabs={[
           { key: "products", label: "상품 숫자" },
           { key: "counters", label: "누적 숫자" },
-          { key: "reviews", label: "견본 후기" },
+          { key: "reviews", label: "보이는 후기" },
           { key: "feed", label: "부적 띠" },
         ]}
       />
@@ -131,8 +131,6 @@ const toggle = async (fn: () => Promise<unknown>, reload: () => void) => {
 
 const PRODUCT_FIELDS: FieldDef[] = [
   { key: "views", label: "오늘 본 사람", hint: "\"오늘 N명이 봤어요\"", kind: "number" },
-  { key: "rating", label: "별점", hint: "0~5", kind: "number" },
-  { key: "reviewCount", label: "후기 수", hint: "별점 옆 괄호", kind: "number" },
   { key: "badge", label: "배지", hint: "예: BEST 1, NEW, HOT, 할인중 (비우면 없음)" },
   { key: "rank", label: "많이 보는 순위", hint: "1부터, 비우면 순위 밖", kind: "number" },
   { key: "listPrice", label: "정가", hint: "줄긋기 값, 전체 값 기준", kind: "number" },
@@ -154,8 +152,12 @@ function ProductsTab() {
     { key: "slug", header: "상품", cell: (r) => <div><ProductName slug={r.slug} /><div className="font-mono text-[11px] text-muted-foreground">{r.slug}</div></div> },
     { key: "state", header: "", cell: (r) => (on(r.hidden) ? <StatusBadge tone="neutral">숨김</StatusBadge> : null) },
     { key: "views", header: "오늘 본 사람", align: "right", cell: (r) => n(r.views) },
-    { key: "rating", header: "별점", align: "right", cell: (r) => (r.rating == null ? "-" : `★ ${Number(r.rating).toFixed(1)}`) },
-    { key: "rc", header: "후기 수", align: "right", cell: (r) => n(r.reviewCount) },
+    { key: "real", header: "실제 후기", align: "right", cell: (r) => (r.realCount ? (
+      <div>
+        <div>실제 {n(r.realCount)}개, 평균 ★ {Number(r.realRating ?? 0).toFixed(1)}</div>
+        <div className="text-[11px] text-muted-foreground">관리자 {n(r.adminCount ?? 0)}, 손님 {n(r.userCount ?? 0)}</div>
+      </div>
+    ) : <span className="text-muted-foreground">없음</span>) },
     { key: "badge", header: "배지", cell: (r) => (r.badge ? <StatusBadge tone="info">{r.badge}</StatusBadge> : "-") },
     { key: "rank", header: "순위", align: "right", cell: (r) => r.rank ?? "-" },
     { key: "list", header: "정가", align: "right", cell: (r) => (r.listPrice ? `${n(r.listPrice)}원` : "-") },
@@ -174,7 +176,7 @@ function ProductsTab() {
         <SearchInput value={q} onChange={setQ} placeholder="상품 코드로 찾기" className="w-60" />
         <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />상품 넣기</Button>
       </div>
-      <p className="mb-2 text-[12.5px] text-muted-foreground">숨기면 그 상품의 숫자, 별점, 배지가 손님 화면에서 안 보여요. 판매가는 여기서 안 바뀌어요(상품 메뉴).</p>
+      <p className="mb-2 text-[12.5px] text-muted-foreground">숨기면 그 상품의 숫자, 별점, 배지가 손님 화면에서 안 보여요. 판매가는 여기서 안 바뀌어요(상품 메뉴).<br />별점과 후기 수는 직접 넣지 않아요. "보이는 후기"에 넣은 후기와 손님이 쓴 후기 중 숨기지 않은 것으로 저절로 셈해요(후기가 없으면 손님 화면에 별점이 안 보여요).</p>
       <DataTable columns={cols} rows={rows} rowKey={(r) => r.slug} loading={loading} error={error ? "불러오지 못했어요." : null} empty="설정한 상품이 없어요." onRowClick={setEdit} />
       {(!!edit || adding) && (
       <FormDialog
@@ -280,7 +282,7 @@ function CountersTab() {
   );
 }
 
-/* ---------------- 견본 후기 ---------------- */
+/* ---------------- 보이는 후기 ---------------- */
 
 const REVIEW_FIELDS: FieldDef[] = [
   { key: "slug", label: "상품 코드", hint: "예: reunion, love, talisman" },
@@ -297,6 +299,18 @@ function ReviewsTab() {
   const { data, loading, error, reload } = useApi<PromoReview[]>(`/promo/reviews?status=${status}`);
   const [edit, setEdit] = useState<PromoReview | null>(null);
   const [adding, setAdding] = useState(false);
+  const [bulk, setBulk] = useState(false);
+  const sampleLeft = (data ?? []).filter((r) => on(r.sample) && !on(r.hidden)).length;
+  const hideSamples = async () => {
+    if (!window.confirm(`처음 넣은 시험 후기 ${sampleLeft}개를 모두 숨길까요? 지우지 않고 숨기기만 해요(다시 보이게 할 수 있어요).`)) return;
+    try {
+      const r = await promoApi.hideSamples();
+      toast.success(`시험 후기 ${r?.count ?? 0}개를 숨겼어요`);
+      reload();
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
   const slugs = useMemo(() => Array.from(new Set((data ?? []).map((r) => r.slug))).sort(), [data]);
   const rows = useMemo(() => (data ?? []).filter((r) => !slug || r.slug === slug), [data, slug]);
   const cols: Column<PromoReview>[] = [
@@ -305,7 +319,12 @@ function ReviewsTab() {
     { key: "rating", header: "별점", cell: (r) => `★ ${r.rating}` },
     { key: "body", header: "글", cell: (r) => <span className="line-clamp-2 max-w-[420px]">{r.body}</span> },
     { key: "ago", header: "보이는 때", cell: (r) => agoText(r.minutesAgo) },
-    { key: "state", header: "", cell: (r) => (on(r.hidden) ? <StatusBadge tone="neutral">숨김</StatusBadge> : null) },
+    { key: "state", header: "", cell: (r) => (
+      <div className="flex gap-1">
+        {on(r.sample) ? <StatusBadge tone="warning">시험</StatusBadge> : null}
+        {on(r.hidden) ? <StatusBadge tone="neutral">숨김</StatusBadge> : null}
+      </div>
+    ) },
     { key: "act", header: "", align: "right", cell: (r) => (
       <div className="flex justify-end gap-1.5">
         <EditButton onClick={() => setEdit(r)} />
@@ -318,12 +337,16 @@ function ReviewsTab() {
       <ErrorBox error={error} onRetry={reload} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "visible", label: "보이는 것" }, { value: "hidden", label: "숨긴 것" }]} />
+          <FilterChips value={status} onChange={setStatus} options={[{ value: "", label: "전체" }, { value: "visible", label: "보이는 것" }, { value: "hidden", label: "숨긴 것" }, { value: "sample", label: "시험 후기" }]} />
           <FilterChips value={slug} onChange={setSlug} options={[{ value: "", label: "모든 상품" }, ...slugs.map((s) => ({ value: s, label: s }))]} />
         </div>
-        <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />후기 넣기</Button>
+        <div className="flex flex-wrap gap-1.5">
+          {sampleLeft > 0 && <Button size="sm" variant="outline" onClick={hideSamples}><EyeOff className="mr-1 h-4 w-4" />시험 후기 모두 숨기기({sampleLeft})</Button>}
+          <Button size="sm" variant="outline" onClick={() => setBulk(true)}><Plus className="mr-1 h-4 w-4" />한꺼번에 넣기</Button>
+          <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />후기 넣기</Button>
+        </div>
       </div>
-      <p className="mb-2 text-[12.5px] text-muted-foreground">상품 화면, 결제 화면의 후기 띠에 보이는 후기예요. 손님이 직접 쓴 후기는 "후기" 메뉴에 있어요.</p>
+      <p className="mb-2 text-[12.5px] text-muted-foreground">상품 화면, 결제 화면, 홈 후기 띠에 보이는 후기예요. 손님이 직접 쓴 후기("후기" 메뉴)도 함께 보여요. 숨기지 않은 후기 수와 평균이 손님 화면의 별점, 후기 수가 돼요. "시험" 표시는 처음 넣어 둔 시험 데이터예요.</p>
       <DataTable columns={cols} rows={rows} rowKey={(r) => String(r.id)} loading={loading} error={error ? "불러오지 못했어요." : null} empty="후기가 없어요." onRowClick={setEdit} />
       {(!!edit || adding) && (
       <FormDialog
@@ -339,7 +362,74 @@ function ReviewsTab() {
         }}
       />
       )}
+      {bulk && <BulkDialog onClose={() => setBulk(false)} onDone={reload} />}
     </>
+  );
+}
+
+/** 한꺼번에 넣기 - 줄마다 상품|닉네임|별점|글(별점은 빼도 5), 미리보기 뒤 저장 */
+function BulkDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const parsed = useMemo(() => parseBulk(text), [text]);
+  const save = async () => {
+    if (!parsed.ok.length || parsed.bad.length) return;
+    setBusy(true);
+    try {
+      const r = await promoApi.addReviews(parsed.ok);
+      toast.success(`후기 ${r?.count ?? parsed.ok.length}개를 넣었어요`);
+      onDone();
+      onClose();
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o: boolean) => !o && !busy && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-[15px]">후기 한꺼번에 넣기</DialogTitle>
+          <DialogDescription>
+            한 줄에 후기 하나: 상품|닉네임|별점|글 (별점은 빼면 5점). 보이는 때는 첫 줄 20분 전부터 1~3시간씩 벌어져요.
+          </DialogDescription>
+        </DialogHeader>
+        <Textarea
+          rows={8}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"reunion|새벽세시|5|헤어진 이유를 정확하게 짚어서 놀랐어요\nlove|봄날|미호가 제 연애 습관을 그대로 말해 줬어요\nunmyeong-saju|도령팬|4|장표가 생각보다 자세해요"}
+          className="font-mono text-[12.5px]"
+        />
+        {text.trim() ? (
+          <div className="max-h-[260px] overflow-auto rounded-md border text-[12.5px]">
+            <div className="sticky top-0 border-b bg-muted/60 px-3 py-1.5 font-semibold">
+              미리보기: 넣을 것 {parsed.ok.length}개{parsed.bad.length ? `, 고칠 줄 ${parsed.bad.length}개` : ""}
+            </div>
+            {parsed.bad.map((b) => (
+              <div key={`b${b.line}`} className="border-b px-3 py-1.5 text-red-600">
+                {b.line}번째 줄: {b.why}<div className="truncate text-[11.5px] text-muted-foreground">{b.text}</div>
+              </div>
+            ))}
+            {parsed.ok.map((r, i) => (
+              <div key={i} className="flex gap-2 border-b px-3 py-1.5">
+                <span className="w-28 shrink-0"><ProductName slug={r.slug} /></span>
+                <span className="w-24 shrink-0 font-semibold">{r.name}</span>
+                <span className="w-10 shrink-0">★ {r.rating ?? 5}</span>
+                <span className="line-clamp-2">{r.body}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>취소</Button>
+          <Button onClick={save} disabled={busy || !parsed.ok.length || parsed.bad.length > 0}>
+            {busy ? "넣는 중…" : parsed.bad.length ? "고칠 줄을 먼저 고쳐 주세요" : `${parsed.ok.length}개 넣기`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

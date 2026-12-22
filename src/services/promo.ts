@@ -3,12 +3,45 @@ import { adminFetch } from "@/utils/api";
 /** 화면 숫자, 후기(12/22). 손님 화면은 saju-api GET /promo/config 로 읽는다 */
 export interface PromoProductRow {
   slug: string; hidden?: boolean; updtDate?: string;
-  listPrice?: number; views?: number; rating?: number; reviewCount?: number; badge?: string; rank?: number; visitors?: number; visitorsPerDay?: number; salePrice?: number;
+  listPrice?: number; views?: number;
+  /** 실제 보이는 후기(관리자 후기 + 손님 후기) 수, 평균 - 읽기만(12/22) */
+  realCount?: number; realRating?: number | null; adminCount?: number; userCount?: number; badge?: string; rank?: number; visitors?: number; visitorsPerDay?: number; salePrice?: number;
 }
 export interface PromoGlobal { totalUsers?: number; totalUsersPerDay?: number; growthBaseDate?: string }
 export interface PromoCounter { key: string; baseCount: number; fakeAdded: number; realAdded: number; shown: number; dayMin: number; dayMax: number; todayTarget: number; todayAdded: number; enabled: boolean | number; updtDate?: string }
-export interface PromoReview { id: number; slug: string; name: string; rating: number; body: string; minutesAgo: number; hidden: boolean | number; sort: number; updtDate?: string }
+export interface PromoReview { id: number; slug: string; name: string; rating: number; body: string; minutesAgo: number; hidden: boolean | number; sample?: boolean | number; sort: number; updtDate?: string }
 export interface PromoFeed { id: number; name: string; wish: string; minutesAgo: number; hidden: boolean | number; sort: number; updtDate?: string }
+
+export type BulkReview = { slug: string; name: string; rating?: number; body: string };
+
+/**
+ * 한꺼번에 넣기 한 줄: 상품|닉네임|별점|글 (별점은 빼도 돼요, 빼면 5)
+ *  예) reunion|새벽세시|5|헤어진 이유를 정확하게 짚어서 놀랐어요
+ *      love|봄날|미호가 제 연애 습관을 그대로 말해 줬어요
+ */
+export function parseBulk(text: string): { ok: BulkReview[]; bad: { line: number; text: string; why: string }[] } {
+  const ok: BulkReview[] = [];
+  const bad: { line: number; text: string; why: string }[] = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    const parts = line.split("|").map((x) => x.trim());
+    if (parts.length < 3) return bad.push({ line: i + 1, text: line, why: "칸이 모자라요(상품|닉네임|글)" });
+    const [slug, name, ...rest] = parts;
+    let rating: number | undefined;
+    let body: string;
+    if (rest.length >= 2 && /^[1-5]$/.test(rest[0])) {
+      rating = Number(rest[0]);
+      body = rest.slice(1).join("|").trim();
+    } else body = rest.join("|").trim();
+    if (!/^[a-z0-9][a-z0-9-]{1,58}$/.test(slug)) return bad.push({ line: i + 1, text: line, why: "상품 코드가 이상해요" });
+    if (!name) return bad.push({ line: i + 1, text: line, why: "닉네임이 없어요" });
+    if (!body) return bad.push({ line: i + 1, text: line, why: "후기 글이 없어요" });
+    if (body.length > 500) return bad.push({ line: i + 1, text: line, why: "글이 500자를 넘어요" });
+    ok.push({ slug, name, rating, body });
+  });
+  return { ok, bad };
+}
 
 export const WISH_LABEL: Record<string, string> = { health: "건강", wealth: "재물", love: "연애", family: "가족", pass: "합격", peace: "평안", work: "일" };
 
@@ -18,6 +51,8 @@ export const promoApi = {
   putCounter: (key: string, b: Record<string, unknown>) => adminFetch(`/promo/counters/${encodeURIComponent(key)}`, { method: "PUT", body: b }),
   addReview: (b: Record<string, unknown>) => adminFetch("/promo/reviews", { method: "POST", body: b }),
   putReview: (id: number, b: Record<string, unknown>) => adminFetch(`/promo/reviews/${id}`, { method: "PUT", body: b }),
+  addReviews: (items: BulkReview[]) => adminFetch<{ count: number }>("/promo/reviews/bulk", { method: "POST", body: { items } }),
+  hideSamples: () => adminFetch<{ count: number }>("/promo/reviews/hide-samples", { method: "POST" }),
   addFeed: (b: Record<string, unknown>) => adminFetch("/promo/talisman-feed", { method: "POST", body: b }),
   putFeed: (id: number, b: Record<string, unknown>) => adminFetch(`/promo/talisman-feed/${id}`, { method: "PUT", body: b }),
 };
