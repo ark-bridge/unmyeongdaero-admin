@@ -468,7 +468,7 @@ function FeedTab() {
     <>
       <ErrorBox error={error} onRetry={reload} />
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-[12.5px] text-muted-foreground">홈 부적 칸 아래 "회원 요청으로 한범이 그린 부적" 띠예요.</p>
+        <p className="text-[12.5px] text-muted-foreground">홈 부적 칸 아래 "회원 요청으로 한범이 그린 부적" 띠예요. 오른쪽 "N장" 숫자는 상품 숫자 탭의 내 사주 부적(talisman) "누적 시작 숫자", "누적 하루 증가"로 정해요.</p>
         <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" />줄 넣기</Button>
       </div>
       <DataTable columns={cols} rows={data ?? []} rowKey={(r) => String(r.id)} loading={loading} error={error ? "불러오지 못했어요." : null} empty="줄이 없어요." onRowClick={setEdit} />
