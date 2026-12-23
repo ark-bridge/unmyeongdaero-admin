@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Lightbulb, RotateCcw } from "lucide-react";
+import { ChevronDown, ExternalLink, Lightbulb, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { DrawerFrame, LinkText, MiniTable, SubTitle } from "@/components/admin/drawer-host";
 import { EmptyBox, ErrorBox, Field, StatusBadge } from "@/components/admin/kit";
@@ -9,6 +9,7 @@ import { useApi, errorText } from "@/hooks/use-api";
 import { notifyChanged, openDrawer } from "@/lib/drawer-store";
 import { fmtDateTime, fmtDuration, fmtNum, num } from "@/lib/format";
 import { READING_STATUS, readingsApi, type ChapterContent, type ReadingDetail } from "@/services/readings";
+import { openCustomerView } from "@/lib/customer-view";
 
 type Chapter = NonNullable<ReadingDetail["chapters"]>[number];
 const TIER: Record<string, string> = { free: "무료", part: "일부", full: "전체" };
@@ -127,6 +128,10 @@ export default function ReadingDrawer({ id }: { id: string }) {
       {!data && !error && <EmptyBox loading={loading} />}
       {data && (
         <>
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-2.5 text-[13px]">
+            <span className="text-muted-foreground">손님이 보는 결과지 화면(방 색, 장 표지, 표, 봉인) 그대로 새 창에서 봐요.</span>
+            <Button size="sm" onClick={() => openCustomerView(id)}><ExternalLink className="mr-1 h-4 w-4" />손님 화면으로 보기</Button>
+          </div>
           {(self || question) && (
             <div className="mb-4 rounded-lg border-2 border-primary/30 bg-primary/[0.04] p-4 text-[13px]">
               {question && <p className="mb-2 text-[15px] font-bold">“{question}”</p>}

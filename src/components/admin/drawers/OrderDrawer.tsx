@@ -14,6 +14,7 @@ import { navigate } from "@/lib/nav";
 import { ORDER_STATUS, PAY_METHOD, fmtKst, isRealPay, kstToDate } from "@/services/common";
 import { EVENT_STATUS, eventAt, eventError, eventId, eventStatus } from "@/services/m2net";
 import { ordersApi, type OrderDetail, type OrderItem } from "@/services/orders";
+import { openCustomerView } from "@/lib/customer-view";
 import { READING_STATUS } from "@/services/readings";
 
 /** 엠투넷이 알려 주는 결제 수단 이름 */
@@ -219,6 +220,11 @@ export default function OrderDrawer({ orderNo }: { orderNo: string }) {
             { h: "상품", c: (r) => <ProductName slug={r.slug} /> },
             { h: "상태", c: (r) => { const s = READING_STATUS[String(r.status)]; return s ? <StatusBadge tone={s.tone}>{s.label}</StatusBadge> : r.status ?? "-"; } },
             { h: "장", right: true, c: (r) => (r.chapterTotal != null ? `${num(r.chapterDone)}/${r.chapterTotal}` : "-") },
+            {
+              h: "", right: true, c: (r) => r.id != null ? (
+                <button type="button" className="text-[12px] font-semibold text-primary hover:underline" onClick={(e) => { e.stopPropagation(); openCustomerView(r.id!); }}>손님 화면</button>
+              ) : null,
+            },
           ]} />
 
           {!!data.adminLogs?.length && (

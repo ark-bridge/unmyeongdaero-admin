@@ -31,4 +31,6 @@ export const READING_STATUS: Record<string, { label: string; tone: "neutral" | "
 export const readingsApi = {
   get: (id: string | number) => adminFetch<ReadingDetail>(`/readings/${encodeURIComponent(String(id))}`),
   retry: (id: string | number) => adminFetch(`/readings/${encodeURIComponent(String(id))}/retry`, { method: "POST" }),
+  /** 손님 화면으로 보기 - {result: 손님 GET /results/{id} 모양, item: 손님 이용권 한 줄(입력 포함), viewKey?: 가린 값 여는 30분 열쇠} */
+  customerView: (id: string | number) => adminFetch<{ result: unknown; item: unknown; viewKey?: string }>(`/readings/${encodeURIComponent(String(id))}/customer-view`),
 };
